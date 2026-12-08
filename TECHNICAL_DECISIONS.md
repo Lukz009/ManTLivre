@@ -163,3 +163,38 @@ Cada decisão tem: contexto, decisão, consequências e estado (**vigente**, **s
   Uma escolha manual por obra ("Abrir como livro/quadrinho", módulo C) ainda não existe: um EPUB classificado
   errado só muda de leitor quando a regra muda. Os limites (20 000 caracteres, 1 de 5, metade) vêm de casos
   conhecidos e podem precisar de ajuste com mais arquivos reais.
+
+## TD-009 — Anotações em uma tabela, com busca FTS5 só nas anotações
+
+- **Data:** 2026-12-08 · **Estado:** vigente desde a fase 4
+- **Contexto:** a fase 4 pede destaques, notas, citações, marcadores, uma central com filtros, exportação e busca
+  de texto completo que não trave a interface. O leitor de EPUB (TD-007) já tem a posição em Locator JSON por
+  impressão digital do arquivo.
+- **Decisão:**
+  - Marcadores e destaques ficam na tabela `annotation` do `mantlivre.db` (migração 3), chaveada pela impressão
+    digital do arquivo como o progresso, então seguem um arquivo movido. Uma nota é um texto opcional em um
+    destaque ou marcador, não um tipo próprio; uma citação é um destaque compartilhado ou exportado com título e
+    autor. A cor é um ARGB entre seis cores fixas.
+  - Cada linha tem `sync_id` (UUID, também o id da decoração no Readium) e exclusão lógica (`deleted_at`), para
+    a sincronização da fase 6 distinguir uma exclusão de uma linha nunca vista. Ainda não há limpeza das linhas
+    excluídas.
+  - A tabela `annotated_document` guarda título, autor e o último par obra/capítulo de cada documento, atualizado
+    a cada abertura. Assim a central mostra as anotações de um livro que saiu da biblioteca e abre o livro na
+    anotação quando ele ainda está lá.
+  - A busca usa a tabela virtual FTS5 `annotation_fts` (texto destacado, nota e capítulo, tokenizador
+    `unicode61 remove_diacritics 2`, sem acento e sem caixa), com cópia própria do texto mantida por triggers.
+    Por decisão do usuário, só as anotações entram no índice; o texto inteiro dos livros fica para depois. O
+    plano previa preencher o índice em segundo plano; como as anotações são curtas, os triggers indexam na
+    própria gravação, e a consulta roda fora da thread principal, 250 ms depois que a digitação para. Cada
+    palavra digitada vira um termo entre aspas com prefixo (`"palavra"*`), então aspas e operadores do usuário
+    são buscados como texto.
+  - No leitor, a seleção de texto ganha "Destacar" e "Anotar" (`selectionActionModeCallback`); destaques são
+    decorações `Highlight` do Readium, marcados como ativos quando têm nota, e tocar neles abre o editor. O
+    marcador da barra marca a posição do Readium em que se está (cerca de uma página).
+  - A exportação (Markdown ou TXT) é uma função pura em `:mantlivre:data` e grava o que os filtros da central
+    mostram, num arquivo escolhido pelo usuário (SAF).
+- **Consequências:** as anotações ainda não entram no backup do app, como o progresso de documentos; perder o
+  `mantlivre.db` perde as anotações, e a exportação é por enquanto a única cópia. Anotações valem só para EPUB de
+  texto; PDF e quadrinhos não têm. Se o Readium mudar a forma do Locator, destaques antigos podem não se
+  posicionar; o texto e a nota continuam na central. Os testes de FTS5 rodam no SQLite do JVM (sqlite-jdbc); no
+  aparelho vale o SQLite embutido do `androidx.sqlite`, que precisa do teste no aparelho.
