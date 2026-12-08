@@ -84,10 +84,9 @@ class DocumentReaderActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         registerSecureActivity(this)
-        // The navigator restores itself in super.onCreate, before the book is open again after the process died
-        val openBook = (viewModel.state.value as? DocumentReaderViewModel.State.Ready)?.book
-        supportFragmentManager.fragmentFactory = openBook?.let(::navigatorFactory)
-            ?: EpubNavigatorFragment.createDummyFactory()
+        // A navigator restored in super.onCreate comes before the view model can be read, so it starts as a dummy
+        // and is replaced once the book is open, at the position the view model kept
+        supportFragmentManager.fragmentFactory = EpubNavigatorFragment.createDummyFactory()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
@@ -111,12 +110,7 @@ class DocumentReaderActivity : BaseActivity() {
             snapshotFlow { menuVisible }.collect { menuView.isVisible = it }
         }
 
-        val restoredNavigator = navigator
-        if (openBook != null && restoredNavigator != null) {
-            onNavigatorReady(restoredNavigator)
-        } else {
-            lifecycleScope.launch { showBook() }
-        }
+        lifecycleScope.launch { showBook() }
     }
 
     private suspend fun showBook() {
