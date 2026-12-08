@@ -203,3 +203,18 @@ Cada decisão tem: contexto, decisão, consequências e estado (**vigente**, **s
   texto; PDF e quadrinhos não têm. Se o Readium mudar a forma do Locator, destaques antigos podem não se
   posicionar; o texto e a nota continuam na central. Os testes de FTS5 rodam no SQLite do JVM (sqlite-jdbc); no
   aparelho vale o SQLite embutido do `androidx.sqlite`, que precisa do teste no aparelho.
+
+## TD-010 — Extensões da biblioteca 1.4 continuam aceitas
+
+- **Data:** 2026-12-08 · **Estado:** vigente
+- **Contexto:** o fork partiu do `main` do Mihon em `0ea2a8a`. Dois dias antes, o upstream fez o `33e2bf674`, que
+  passou a aceitar só extensões da biblioteca 1.6 e a ler a versão apenas do metadado `tachiyomix.extensionLib`.
+  Muitos repositórios ainda publicam extensões 1.4, e algumas extensões 1.6 não têm o metadado; no aparelho, todas
+  as extensões instaladas apareciam como "Não foi possível carregar".
+- **Decisão:** só o `ExtensionLoader.kt` volta ao comportamento da 0.21.3: aceita 1.4 e 1.6, deduz a versão pelo
+  `versionName` quando o metadado falta, e lê o nome pelo rótulo do app e o aviso de conteúdo pelo metadado antigo
+  `tachiyomi.extension.nsfw`. As telas novas do upstream (aviso de extensão não suportada) ficam, e usam a mesma
+  lista de versões. Verificação de assinatura e confiança não mudam.
+- **Consequências:** quando o upstream remover a API antiga das extensões, esta reversão conflita na sincronização
+  e precisa ser revista; se a API sumir sem conflito, extensões 1.4 podem falhar ao carregar, o que o app já trata
+  como "não carregada". Extensões de anime (Aniyomi) continuam incompatíveis: o app só lê mangá.
