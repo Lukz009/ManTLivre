@@ -21,7 +21,7 @@ Cada decisão tem: contexto, decisão, consequências e estado (**vigente**, **s
 
 ## TD-002 — Documentos são obras da biblioteca do Mihon
 
-- **Data:** 2026-12-08 · **Estado:** proposta (fase 1)
+- **Data:** 2026-12-08 · **Estado:** vigente desde a fase 1
 - **Contexto:** a biblioteca do Mihon (`manga`, `chapter`, `category`, `history`) já tem coleções
   muitos-para-muitos, histórico com tempo de leitura, estatísticas, pesquisa e backup.
 - **Decisão:** um documento é uma linha em `manga` com o `source_id` da fonte de documentos, e o arquivo é o
@@ -32,15 +32,19 @@ Cada decisão tem: contexto, decisão, consequências e estado (**vigente**, **s
 
 ## TD-003 — Dados próprios num banco separado
 
-- **Data:** 2026-12-08 · **Estado:** proposta (fase 1)
+- **Data:** 2026-12-08 · **Estado:** vigente desde a fase 1
 - **Contexto:** o SQLDelight exige migrações com números contíguos (`1.sqm` … `21.sqm`). Uma `22.sqm` do fork
   colidiria com a próxima migração do upstream, e o conflito mexeria em dados de usuário.
-- **Decisão:** os dados do ManTLivre (tipo de conteúdo, status, favorito, posição no texto, anotações, sessões
-  de leitura) ficam em `mantlivre.db`, com seu próprio SQLDelight e suas próprias migrações. **O esquema do banco
-  do upstream não é alterado.**
-- **Consequências:** não há chave estrangeira entre os bancos. Ao remover uma obra, os dados dela no
-  `mantlivre.db` são removidos por código, e uma tarefa periódica limpa órfãos. Os filtros da biblioteca que
-  usam dados próprios juntam os dois lados em memória.
+- **Decisão:** os dados do ManTLivre (status, favorito e, nas próximas fases, tipo de conteúdo, posição no texto,
+  anotações e sessões de leitura) ficam em `mantlivre.db`, no módulo `:mantlivre:data`, com seu próprio
+  SQLDelight e suas próprias migrações. As consultas são assíncronas como as do upstream, porque o driver AndroidX
+  só aceita esse tipo de esquema. **O esquema do banco do upstream não é alterado.**
+- **Chave:** cada obra é identificada por `(source_id, url)`, como no backup do upstream, e não pelo `manga.id`.
+  O id é recriado numa restauração ou ao remover e adicionar de novo; a chave por fonte e URL não muda.
+- **Consequências:** não há chave estrangeira entre os bancos. Uma obra removida da biblioteca mantém seu estado
+  no `mantlivre.db` e o recupera ao voltar. As linhas guardam só o que o usuário escolheu (um estado vazio apaga a
+  linha), então esses restos são pequenos; uma limpeza de órfãos fica para quando houver dados maiores por obra.
+  Os filtros da biblioteca que usam dados próprios juntam os dois lados em memória.
 
 ## TD-004 — Convenções de fork
 

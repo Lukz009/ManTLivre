@@ -1,0 +1,32 @@
+-- What the user set on a work: a reading status and a favorite mark, both of their own.
+-- Keyed like the upstream manga table, by source and URL, so a state follows its work across a cleared
+-- database, a restored backup or another device, where the manga row id differs.
+CREATE TABLE work_state(
+    source_id INTEGER NOT NULL,
+    url TEXT NOT NULL,
+    reading_status INTEGER,
+    favorite INTEGER AS kotlin.Boolean NOT NULL DEFAULT 0,
+    updated_at INTEGER NOT NULL,
+    PRIMARY KEY(source_id, url)
+);
+
+getAll:
+SELECT *
+FROM work_state;
+
+get:
+SELECT *
+FROM work_state
+WHERE source_id = :sourceId AND url = :url;
+
+upsert:
+INSERT INTO work_state(source_id, url, reading_status, favorite, updated_at)
+VALUES (:sourceId, :url, :readingStatus, :favorite, :updatedAt)
+ON CONFLICT(source_id, url) DO UPDATE SET
+    reading_status = excluded.reading_status,
+    favorite = excluded.favorite,
+    updated_at = excluded.updated_at;
+
+delete:
+DELETE FROM work_state
+WHERE source_id = :sourceId AND url = :url;

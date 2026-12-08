@@ -220,6 +220,7 @@ dependencies {
     implementation(projects.presentationCore)
     implementation(projects.presentationWidget)
     implementation(projects.telemetry)
+    implementation(projects.mantlivre.data)
 
     // Compose
     implementation(libs.androidx.activity.compose)
