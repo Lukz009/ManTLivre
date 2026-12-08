@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.Color
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.NoteAdd
 import mihon.icons.materialsymbols.rounded.Star
 import mihon.icons.materialsymbols.roundedfilled.Star
 import tachiyomi.i18n.MR
@@ -18,6 +19,7 @@ fun ReaderTopBar(
     navigateUp: () -> Unit,
     bookmarked: Boolean,
     onToggleBookmarked: () -> Unit,
+    onAddPageNote: () -> Unit,
     onOpenInWebView: (() -> Unit)?,
     onOpenInBrowser: (() -> Unit)?,
     onShare: (() -> Unit)?,
@@ -47,6 +49,13 @@ fun ReaderTopBar(
                                 MaterialSymbols.Rounded.Star
                             },
                             onClick = onToggleBookmarked,
+                        ),
+                    )
+                    add(
+                        AppBar.Action(
+                            title = stringResource(MR.strings.page_note_add),
+                            icon = MaterialSymbols.Rounded.NoteAdd,
+                            onClick = onAddPageNote,
                         ),
                     )
                     onOpenInWebView?.let {

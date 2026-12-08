@@ -3,6 +3,9 @@ package mantlivre.data
 enum class AnnotationKind(val id: Long) {
     BOOKMARK(0),
     HIGHLIGHT(1),
+
+    /** A note on a page of a manga chapter or comic volume; see [PageNoteKey]. */
+    PAGE(2),
     ;
 
     companion object {

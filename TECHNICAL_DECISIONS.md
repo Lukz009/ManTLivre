@@ -259,3 +259,21 @@ Cada decisão tem: contexto, decisão, consequências e estado (**vigente**, **s
   o app avisa "Adicionado a <série>".
 - **Consequências:** as obras criadas antes disso não são juntadas sozinhas; isso fica para a ação manual "Juntar
   obras". Nomes fora do padrão podem gerar a série errada, e a mesma ação manual corrige.
+
+## TD-014 — Estrela nos capítulos e notas por página
+
+- **Data:** 2026-12-08 · **Estado:** vigente
+- **Contexto:** o usuário quer marcar um capítulo ou volume e anotar uma página interessante, em obras de extensões,
+  locais e volumes abertos de fora.
+- **Decisão (estrela):** a escolha do usuário foi reaproveitar o marcador de capítulo do Mihon (`chapters.bookmark`),
+  que já tem filtro, ação de deslizar e backup. Só o ícone (estrela da Material Symbols, Apache 2.0) e os textos em
+  inglês e pt-BR mudaram; os dados e as chaves de texto são os do upstream.
+- **Decisão (notas):** uma nota por página, guardada na tabela `annotation` com o tipo novo `PAGE` (2), sem mudar o
+  esquema. `PageNoteKey` coloca a fonte e a URL da obra no lugar do fingerprint (`page:<fonte>:<url>`) e a URL do
+  capítulo e a página no locator (`<página>|<url do capítulo>`), para a nota apontar para a mesma página depois de
+  reinstalar ou restaurar um backup, quando os ids do banco mudam. Assim a central de Anotações, a busca, a exportação
+  e o backup (TD-009) já a incluem. No leitor de mangá, um botão na barra de cima abre a nota da página atual;
+  salvá-la vazia apaga a nota. Na central, tocar na nota abre o capítulo naquela página pela chave `page_index`, que o
+  leitor já usa para restaurar o estado.
+- **Consequências:** a nota segue a URL do capítulo. Uma obra local cujos arquivos mudem de pasta (a futura ação
+  "Juntar obras") precisa reescrever essas chaves. Os documentos continuam com os próprios marcadores e destaques.

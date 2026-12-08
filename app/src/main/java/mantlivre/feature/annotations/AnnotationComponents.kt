@@ -31,20 +31,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import mantlivre.data.AnnotatedDocument
 import mantlivre.data.AnnotationKind
 import mantlivre.data.DocumentAnnotation
+import mantlivre.data.placeOf
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Delete
+import mihon.icons.materialsymbols.rounded.EditNote
 import mihon.icons.materialsymbols.rounded.Share
 import mihon.icons.materialsymbols.roundedfilled.Bookmark
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
-import kotlin.math.roundToInt
 
 /** The six highlight colors, as opaque ARGB; the reader paints them see-through over the text. */
 val HighlightColors = listOf(
@@ -58,10 +60,9 @@ val HighlightColors = listOf(
 
 val DefaultHighlightColor = HighlightColors.first()
 
-/** The chapter and place in the book of an annotation, like "Chapter 3 · 42%". */
-fun placeOf(annotation: DocumentAnnotation): String {
-    return listOfNotNull(annotation.chapterTitle, "${(annotation.progression * 100).roundToInt()}%")
-        .joinToString(" · ")
+/** The chapter and place in the book of an annotation, like "Chapter 3 · 42%" or "Chapter 3 · Page 12". */
+fun Context.placeOf(annotation: DocumentAnnotation): String {
+    return placeOf(annotation, stringResource(MR.strings.annotation_page))
 }
 
 /** Shares a highlight as a quotation with its title and author, or a bookmark as its place in the book. */
@@ -93,6 +94,8 @@ fun AnnotationRow(
         leadingContent = {
             if (annotation.kind == AnnotationKind.BOOKMARK) {
                 Icon(imageVector = MaterialSymbols.RoundedFilled.Bookmark, contentDescription = null)
+            } else if (annotation.kind == AnnotationKind.PAGE) {
+                Icon(imageVector = MaterialSymbols.Rounded.EditNote, contentDescription = null)
             } else {
                 ColorDot(color = annotation.color ?: DefaultHighlightColor, size = 16)
             }
@@ -103,14 +106,20 @@ fun AnnotationRow(
                 annotation.note?.let {
                     Text(text = it, fontStyle = FontStyle.Italic, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 }
-                Text(text = placeOf(annotation), style = MaterialTheme.typography.bodySmall)
+                Text(text = LocalContext.current.placeOf(annotation), style = MaterialTheme.typography.bodySmall)
             }
         },
         trailingContent = trailing,
     ) {
         Text(
             text = annotation.selectedText?.trim()?.takeIf { it.isNotEmpty() }
-                ?: stringResource(MR.strings.annotation_bookmark),
+                ?: stringResource(
+                    if (annotation.kind == AnnotationKind.PAGE) {
+                        MR.strings.annotation_page_note
+                    } else {
+                        MR.strings.annotation_bookmark
+                    },
+                ),
             maxLines = 4,
             overflow = TextOverflow.Ellipsis,
         )
@@ -165,7 +174,7 @@ fun AnnotationEditorSheet(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Text(text = placeOf(annotation), style = MaterialTheme.typography.bodySmall)
+            Text(text = LocalContext.current.placeOf(annotation), style = MaterialTheme.typography.bodySmall)
             if (annotation.kind == AnnotationKind.HIGHLIGHT) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     HighlightColors.forEach { color ->

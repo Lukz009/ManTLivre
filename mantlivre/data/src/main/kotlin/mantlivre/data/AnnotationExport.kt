@@ -12,7 +12,16 @@ class AnnotationExportLabels(
     val bookmark: String,
     val note: String,
     val unknownDocument: String,
+    val page: String,
+    val pageNote: String,
 )
+
+/** The chapter and place of an annotation: "Chapter 3 · 42%", or "Chapter 3 · Page 12" for a page note. */
+fun placeOf(annotation: DocumentAnnotation, pageLabel: String): String {
+    val page = PageNoteKey.of(annotation)?.let { "$pageLabel ${it.pageIndex + 1}" }
+    val place = page ?: "${(annotation.progression * 100).roundToInt()}%"
+    return listOfNotNull(annotation.chapterTitle, place).joinToString(" · ")
+}
 
 /**
  * Writes annotations grouped by document, documents by title and annotations in reading order. A highlight is a
@@ -54,8 +63,8 @@ private fun entryText(
     format: AnnotationExportFormat,
     labels: AnnotationExportLabels,
 ): String {
-    val place = listOfNotNull(annotation.chapterTitle, "${(annotation.progression * 100).roundToInt()}%")
-        .joinToString(" · ")
+    val place = placeOf(annotation, labels.page)
+    val heading = if (annotation.kind == AnnotationKind.PAGE) labels.pageNote else labels.bookmark
     val text = annotation.selectedText?.trim()?.takeIf { it.isNotEmpty() }
     val note = annotation.note?.trim()?.takeIf { it.isNotEmpty() }
 
@@ -63,7 +72,7 @@ private fun entryText(
         when (format) {
             AnnotationExportFormat.MARKDOWN -> {
                 if (annotation.kind == AnnotationKind.BOOKMARK || text == null) {
-                    append("**").append(labels.bookmark).append("** · ").append(place).append('\n')
+                    append("**").append(heading).append("** · ").append(place).append('\n')
                 } else {
                     append(text.lines().joinToString("\n") { "> $it".trimEnd() }).append('\n')
                     append('\n').append("— ").append(place).append('\n')
@@ -72,7 +81,7 @@ private fun entryText(
             }
             AnnotationExportFormat.TEXT -> {
                 if (annotation.kind == AnnotationKind.BOOKMARK || text == null) {
-                    append('[').append(labels.bookmark).append("] ").append(place).append('\n')
+                    append('[').append(heading).append("] ").append(place).append('\n')
                 } else {
                     append('"').append(text).append("\"\n")
                     append("— ").append(place).append('\n')

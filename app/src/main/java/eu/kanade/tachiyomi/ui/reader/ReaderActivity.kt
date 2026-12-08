@@ -122,6 +122,7 @@ import kotlinx.coroutines.launch
 import logcat.LogPriority
 import mantlivre.feature.documentreader.DocumentReaderActivity
 import mantlivre.feature.documentreader.TextDocumentException
+import mantlivre.feature.pagenotes.PageNoteDialog
 import mihon.app.di.AppGraph
 import mihon.core.metro.metroGraph
 import tachiyomi.core.common.Constants
@@ -138,10 +139,12 @@ class ReaderActivity : BaseActivity() {
     private val graph: AppGraph by lazy { metroGraph() }
 
     companion object {
-        fun newIntent(context: Context, mangaId: Long?, chapterId: Long?): Intent {
+        fun newIntent(context: Context, mangaId: Long?, chapterId: Long?, pageIndex: Int? = null): Intent {
             return Intent(context, ReaderActivity::class.java).apply {
                 putExtra("manga", mangaId)
                 putExtra("chapter", chapterId)
+                // ManTLivre: the reader restores this saved-state key, which opens the chapter on that page
+                pageIndex?.let { putExtra("page_index", it) }
                 addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
             }
         }
@@ -315,7 +318,7 @@ class ReaderActivity : BaseActivity() {
             }
 
             val onDismissRequest = viewModel::closeDialog
-            when (state.dialog) {
+            when (val dialog = state.dialog) {
                 is ReaderViewModel.Dialog.Settings -> {
                     ReaderSettingsDialog(
                         onDismissRequest = onDismissRequest,
@@ -352,6 +355,14 @@ class ReaderActivity : BaseActivity() {
                         onSetAsCover = viewModel::setAsCover,
                         onShare = viewModel::shareImage,
                         onSave = viewModel::saveImage,
+                    )
+                }
+                is ReaderViewModel.Dialog.PageNote -> {
+                    PageNoteDialog(
+                        pageNumber = dialog.key.pageIndex + 1,
+                        initialNote = dialog.note,
+                        onSave = { viewModel.savePageNote(dialog.key, it) },
+                        onDismissRequest = onDismissRequest,
                     )
                 }
                 null -> {}
@@ -678,6 +689,7 @@ class ReaderActivity : BaseActivity() {
             onClickTopAppBar = ::openMangaScreen,
             bookmarked = state.bookmarked,
             onToggleBookmarked = viewModel::toggleChapterBookmark,
+            onAddPageNote = viewModel::openPageNote,
             onOpenInWebView = ::openChapterInWebView.takeIf { isHttpSource },
             onOpenInBrowser = ::openChapterInBrowser.takeIf { isHttpSource },
             onShare = ::shareChapter.takeIf { isHttpSource },

@@ -43,6 +43,7 @@ import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
+import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -68,6 +69,7 @@ import mantlivre.data.AnnotationExportLabels
 import mantlivre.data.AnnotationKind
 import mantlivre.data.AnnotationRepository
 import mantlivre.data.DocumentAnnotation
+import mantlivre.data.PageNoteKey
 import mantlivre.data.exportAnnotations
 import mantlivre.feature.documentreader.DocumentReaderActivity
 import mihon.core.navigation.LocalNavigator
@@ -77,6 +79,8 @@ import mihon.icons.materialsymbols.rounded.Edit
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.interactor.GetChapter
+import tachiyomi.domain.chapter.interactor.GetChapterByUrlAndMangaId
+import tachiyomi.domain.manga.interactor.GetMangaByUrlAndSourceId
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
@@ -90,7 +94,7 @@ fun EntryProviderScope<NavKey>.annotationsEntries() {
     entry<AnnotationsRoute> { AnnotationsScreen() }
 }
 
-enum class AnnotationFilter { BOOKMARKS, HIGHLIGHTS, NOTES }
+enum class AnnotationFilter { BOOKMARKS, HIGHLIGHTS, NOTES, PAGES }
 
 private const val SEARCH_DELAY_MS = 250L
 
@@ -105,6 +109,8 @@ class AnnotationsViewModel(
     private val context: Context,
     private val annotationRepository: AnnotationRepository,
     private val getChapter: GetChapter,
+    private val getMangaByUrlAndSourceId: GetMangaByUrlAndSourceId,
+    private val getChapterByUrlAndMangaId: GetChapterByUrlAndMangaId,
 ) : ViewModel() {
 
     data class Filters(
@@ -122,6 +128,7 @@ class AnnotationsViewModel(
 
     sealed interface Event {
         data class Open(val document: AnnotatedDocument, val locator: String) : Event
+        data class OpenPage(val mangaId: Long, val chapterId: Long, val pageIndex: Int) : Event
         data class Message(val text: String) : Event
     }
 
@@ -148,6 +155,7 @@ class AnnotationsViewModel(
                 AnnotationFilter.BOOKMARKS -> annotation.kind == AnnotationKind.BOOKMARK
                 AnnotationFilter.HIGHLIGHTS -> annotation.kind == AnnotationKind.HIGHLIGHT
                 AnnotationFilter.NOTES -> annotation.note != null
+                AnnotationFilter.PAGES -> annotation.kind == AnnotationKind.PAGE
                 null -> true
             }
             val colorMatches = filters.color == null ||
@@ -169,6 +177,10 @@ class AnnotationsViewModel(
 
     /** Opens the book at the annotation, if the work it was last read from is still in the library. */
     fun open(annotation: DocumentAnnotation) {
+        PageNoteKey.of(annotation)?.let {
+            openPage(it)
+            return
+        }
         val document = state.value?.documents?.get(annotation.fingerprint)
         viewModelScope.launch {
             val chapter = document?.chapterId?.let { getChapter.await(it) }
@@ -177,6 +189,19 @@ class AnnotationsViewModel(
                 return@launch
             }
             events.send(Event.Open(document, annotation.locator))
+        }
+    }
+
+    /** Page notes are found by the work's source and URL, which survive a restore unlike database ids. */
+    private fun openPage(key: PageNoteKey) {
+        viewModelScope.launch {
+            val manga = getMangaByUrlAndSourceId.await(key.mangaUrl, key.sourceId)
+            val chapter = manga?.let { getChapterByUrlAndMangaId.await(key.chapterUrl, it.id) }
+            if (manga == null || chapter == null) {
+                events.send(Event.Message(context.stringResource(MR.strings.annotations_document_missing)))
+                return@launch
+            }
+            events.send(Event.OpenPage(manga.id, chapter.id, key.pageIndex))
         }
     }
 
@@ -199,6 +224,8 @@ class AnnotationsViewModel(
             bookmark = context.stringResource(MR.strings.annotation_bookmark),
             note = context.stringResource(MR.strings.annotation_note),
             unknownDocument = context.stringResource(MR.strings.annotations_unknown_document),
+            page = context.stringResource(MR.strings.annotation_page),
+            pageNote = context.stringResource(MR.strings.annotation_page_note),
         )
         viewModelScope.launch {
             val message = try {
@@ -237,6 +264,9 @@ private fun AnnotationsScreen() {
                         chapterId = event.document.chapterId!!,
                         locator = event.locator,
                     ),
+                )
+                is AnnotationsViewModel.Event.OpenPage -> context.startActivity(
+                    ReaderActivity.newIntent(context, event.mangaId, event.chapterId, event.pageIndex),
                 )
                 is AnnotationsViewModel.Event.Message -> context.toast(event.text)
             }
@@ -374,6 +404,7 @@ private fun AnnotationFilters(
                 AnnotationFilter.BOOKMARKS to MR.strings.annotations_filter_bookmarks,
                 AnnotationFilter.HIGHLIGHTS to MR.strings.annotations_filter_highlights,
                 AnnotationFilter.NOTES to MR.strings.annotations_filter_notes,
+                AnnotationFilter.PAGES to MR.strings.annotations_filter_pages,
             )
             kinds.forEach { (kind, label) ->
                 FilterChip(

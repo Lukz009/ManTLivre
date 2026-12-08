@@ -963,6 +963,11 @@
     <string name="history_origin_local">Local</string>
     <string name="history_origin_extensions">Extensões</string>
     <string name="history_origin_empty">Nada lido nessas origens</string>
+    <string name="annotation_page">Página</string>
+    <string name="annotation_page_note">Nota da página</string>
+    <string name="annotations_filter_pages">Páginas</string>
+    <string name="page_note_add">Nota nesta página</string>
+    <string name="page_note_title">Nota da página %1$d</string>
     <string name="annotations">Anotações</string>
     <string name="annotation_bookmark">Marcador</string>
     <string name="annotation_note">Nota</string>

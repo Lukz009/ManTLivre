@@ -74,6 +74,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
+import mantlivre.data.PageNoteKey
+import mantlivre.feature.pagenotes.PageNotes
 import mihon.core.metro.AppCoroutineScope
 import mihon.data.cache.ChapterCache
 import tachiyomi.core.common.preference.toggle
@@ -127,6 +129,7 @@ class ReaderViewModel(
     private val coverCache: CoverCache,
     private val chapterCache: ChapterCache,
     private val downloadCache: DownloadCache,
+    private val pageNotes: PageNotes,
 ) : ViewModel() {
 
     @AssistedFactory
@@ -936,6 +939,25 @@ class ReaderViewModel(
         mutableState.update { it.copy(dialog = Dialog.Settings) }
     }
 
+    fun openPageNote() {
+        val manga = state.value.manga ?: return
+        val chapter = getCurrentChapter()?.chapter ?: return
+        val pageIndex = state.value.currentPage - 1
+        if (pageIndex < 0) return
+        val key = PageNoteKey(manga.source, manga.url, chapter.url, pageIndex)
+        viewModelScope.launch {
+            val note = pageNotes.find(key)?.note.orEmpty()
+            mutableState.update { it.copy(dialog = Dialog.PageNote(key, note)) }
+        }
+    }
+
+    fun savePageNote(key: PageNoteKey, note: String) {
+        val manga = state.value.manga ?: return
+        val chapter = chapterList.firstOrNull { it.chapter.url == key.chapterUrl }?.chapter ?: return
+        closeDialog()
+        viewModelScope.launch { pageNotes.save(key, note, manga, chapter) }
+    }
+
     fun closeDialog() {
         mutableState.update { it.copy(dialog = null) }
     }
@@ -1117,6 +1139,7 @@ class ReaderViewModel(
         data object ReadingModeSelect : Dialog
         data object OrientationModeSelect : Dialog
         data class PageActions(val page: ReaderPage) : Dialog
+        data class PageNote(val key: PageNoteKey, val note: String) : Dialog
     }
 
     sealed interface Event {

@@ -5,7 +5,13 @@ import org.junit.jupiter.api.Test
 
 class AnnotationExportTest {
 
-    private val labels = AnnotationExportLabels(bookmark = "Marcador", note = "Nota", unknownDocument = "Sem título")
+    private val labels = AnnotationExportLabels(
+        bookmark = "Marcador",
+        note = "Nota",
+        unknownDocument = "Sem título",
+        page = "Página",
+        pageNote = "Nota da página",
+    )
 
     private fun annotation(
         fingerprint: String,
@@ -73,6 +79,34 @@ class AnnotationExportTest {
             "Fim"
             — Cap. 1 · 100%
             Nota: Ok
+
+        """.trimIndent()
+    }
+
+    @Test
+    fun `writes a page note with its chapter and page`() {
+        val key = PageNoteKey(sourceId = 7, mangaUrl = "/vagabond", chapterUrl = "/vagabond/20", pageIndex = 11)
+        val pageNote = DocumentAnnotation(
+            syncId = "p",
+            fingerprint = key.fingerprint,
+            kind = AnnotationKind.PAGE,
+            locator = key.locator,
+            progression = 20_011.0,
+            chapterTitle = "Volume 20",
+            selectedText = null,
+            note = "Duelo",
+            color = null,
+            createdAt = 0,
+            updatedAt = 0,
+        )
+        val work = mapOf(key.fingerprint to AnnotatedDocument(key.fingerprint, "Vagabond", null, null, null))
+
+        exportAnnotations(listOf(pageNote), work, AnnotationExportFormat.TEXT, labels) shouldBe """
+            VAGABOND
+            ========================================
+
+            [Nota da página] Volume 20 · Página 12
+            Nota: Duelo
 
         """.trimIndent()
     }
