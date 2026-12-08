@@ -1,5 +1,8 @@
 package mantlivre.feature.documents
 
+import mantlivre.feature.detection.EpubClassifier
+import mantlivre.feature.detection.EpubPage
+import mantlivre.feature.detection.EpubSignals
 import mihon.core.archive.EpubReader
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
@@ -36,20 +39,15 @@ class EpubBook(private val epub: EpubReader) {
         return epub.getInputStream(resolve(href))
     }
 
-    /**
-     * Whether the book is mostly text, which the comic reader can't show. Comic EPUBs have a picture per page and
-     * at most a caption, so a page with more text than that marks a book.
-     */
-    fun isText(): Boolean {
+    /** What [EpubClassifier] needs to pick the reader: the declared layout and what each page in reading order holds. */
+    fun signals(): EpubSignals {
         val pagesById = manifest
             .filter { it.attr("media-type") == "application/xhtml+xml" }
             .associateBy { it.attr("id") }
-        return packageDocument.select("spine > itemref")
+        val pages = packageDocument.select("spine > itemref")
             .mapNotNull { pagesById[it.attr("idref")]?.attr("href") }
-            .any { href ->
-                val text = epub.getInputStream(resolve(href))?.use { Jsoup.parse(it, null, "").body().text() }
-                (text?.length ?: 0) > TEXT_PAGE_LENGTH
-            }
+            .mapNotNull { href -> epub.getInputStream(resolve(href))?.use(EpubPage::of) }
+        return EpubSignals(fixedLayout = EpubSignals.isFixedLayout(packageDocument), pages = pages)
     }
 
     /** Resolves an href of the package document, which is relative to it, to a path in the archive. */
@@ -64,9 +62,5 @@ class EpubBook(private val epub: EpubReader) {
             }
         }
         return segments.joinToString("/")
-    }
-
-    private companion object {
-        const val TEXT_PAGE_LENGTH = 300
     }
 }
