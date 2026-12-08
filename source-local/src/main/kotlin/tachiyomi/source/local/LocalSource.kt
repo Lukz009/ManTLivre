@@ -28,6 +28,7 @@ import kotlinx.serialization.json.decodeFromStream
 import logcat.LogPriority
 import mihon.core.archive.archiveReader
 import mihon.core.archive.epubReader
+import mihon.core.archive.pdfReader
 import nl.adaptivity.xmlutil.core.AndroidXmlReader
 import nl.adaptivity.xmlutil.serialization.XML
 import tachiyomi.core.common.i18n.stringResource
@@ -292,7 +293,12 @@ class LocalSource(
         val chapters = fileSystem.getFilesInMangaDirectory(manga.url)
             // Only keep supported formats
             .filterNot { it.name.orEmpty().startsWith('.') }
-            .filter { it.isDirectory || Archive.isSupported(it) || it.extension.equals("epub", true) }
+            .filter {
+                it.isDirectory ||
+                    Archive.isSupported(it) ||
+                    it.extension.equals("epub", true) ||
+                    it.extension.equals("pdf", true)
+            }
             .map { chapterFile ->
                 SChapter.create().apply {
                     url = "${manga.url}/${chapterFile.name}"
@@ -312,7 +318,7 @@ class LocalSource(
                             format.file.epubReader(context).use { epub ->
                                 epub.fillMetadata(manga, this)
                             }
-                        } else {
+                        } else if (format !is Format.Pdf) {
                             val _ = getComicInfoForChapter(chapterFile) { stream ->
                                 setChapterDetailsFromComicInfoFile(stream, this)
                             }
@@ -394,6 +400,15 @@ class LocalSource(
                         entry?.let { coverManager.update(manga, epub.getInputStream(it)!!) }
                     }
                 }
+                is Format.Pdf -> {
+                    format.file.pdfReader(context).use { pdf ->
+                        if (pdf.pageCount > 0) {
+                            coverManager.update(manga, pdf.getPageInputStream(0, COVER_WIDTH))
+                        } else {
+                            null
+                        }
+                    }
+                }
             }
         } catch (e: Throwable) {
             logcat(LogPriority.ERROR, e) { "Error updating cover for ${manga.title}" }
@@ -406,6 +421,8 @@ class LocalSource(
         const val HELP_URL = "https://mihon.app/docs/guides/local-source/"
 
         private val LATEST_THRESHOLD = 7.days.inWholeMilliseconds
+
+        private const val COVER_WIDTH = 600
     }
 }
 
