@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.ui.main
 import android.animation.ValueAnimator
 import android.app.SearchManager
 import android.app.assist.AssistContent
+import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -105,6 +106,8 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import logcat.LogPriority
+import mantlivre.feature.openfile.OpenFileRoute
+import mantlivre.feature.openfile.openFileEntries
 import mihon.app.di.AppGraph
 import mihon.app.di.appGraph
 import mihon.core.metro.metroGraph
@@ -314,6 +317,7 @@ class MainActivity : BaseActivity() {
                             ),
                             entryProvider = entryProvider {
                                 appEntries()
+                                openFileEntries()
                             },
                             modifier = Modifier
                                 .padding(contentPadding)
@@ -696,6 +700,10 @@ class MainActivity : BaseActivity() {
                 // Handling opening of backup files
                 if (intent.data.toString().endsWith(".tachibk")) {
                     navigator.replaceAll(RestoreBackupRoute(intent.data.toString()))
+                }
+                // A comic, PDF or EPUB opened with the app from another app
+                else if (intent.data?.scheme == ContentResolver.SCHEME_CONTENT) {
+                    navigator.replaceAll(OpenFileRoute(intent.data.toString()))
                 }
                 // Deep link to add extension store
                 else if (intent.isAddExtensionStoreIntent()) {

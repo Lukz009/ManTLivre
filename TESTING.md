@@ -45,3 +45,10 @@ Hoje nenhum aparelho aparece no `adb`, então o APK é instalado à mão.
 2. as páginas abrem em todos os modos de leitura, inclusive a página em paisagem;
 3. ao reabrir, a leitura continua na página certa;
 4. um PDF com senha mostra erro sem fechar o app.
+
+**Abrir arquivo** (ícone de pasta na barra da Biblioteca, ou botão na biblioteca vazia):
+1. escolha um PDF ou CBZ: o leitor abre direto e a obra aparece na Biblioteca;
+2. escolha o mesmo arquivo de novo: abre a mesma obra, sem criar uma cópia nova em `local/`;
+3. escolha um `.txt` ou `.docx`: aparece a mensagem de formato não aceito;
+4. sem local de armazenamento configurado: aparece a mensagem com o botão que leva às configurações;
+5. num gerenciador de arquivos, toque num PDF e escolha "Abrir com → ManTLivre": o leitor abre.

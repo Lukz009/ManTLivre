@@ -1103,4 +1103,10 @@
     <string name="donationCampaign.paragraph3">Regardless, Mihon will continue to be maintained by me and the volunteers, and it will stay open source.</string>
     <string name="donationCampaign.contactPlatform">Discord</string>
     <string name="donationCampaign.dismiss">Dismiss</string>
+
+    <!-- ManTLivre: open a file from the device -->
+    <string name="action_open_file">Open file</string>
+    <string name="open_file_unsupported">This file type isn't supported. Use PDF, CBZ, CBR, ZIP, RAR, 7Z, TAR or an image EPUB.</string>
+    <string name="open_file_no_storage">Choose a storage location before opening files. The file is copied into its local folder.</string>
+    <string name="open_file_failed">Couldn't open the file</string>
 </resources>

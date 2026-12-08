@@ -3,6 +3,7 @@ package tachiyomi.source.local.io
 import com.hippo.unifile.UniFile
 import tachiyomi.core.common.storage.extension
 import tachiyomi.source.local.io.Archive.isSupported as isArchiveSupported
+import tachiyomi.source.local.io.Archive.isSupportedExtension as isArchiveExtensionSupported
 
 sealed interface Format {
     data class Directory(val file: UniFile) : Format
@@ -20,6 +21,12 @@ sealed interface Format {
             file.extension.equals("pdf", true) -> Pdf(file)
             isArchiveSupported(file) -> Archive(file)
             else -> throw UnknownFormatException()
+        }
+
+        /** Whether a single file named [fileName] is a chapter format, judged by its extension like [valueOf]. */
+        fun isSupportedFileName(fileName: String): Boolean {
+            val extension = fileName.substringAfterLast('.', "").lowercase()
+            return extension == "epub" || extension == "pdf" || isArchiveExtensionSupported(extension)
         }
     }
 }
