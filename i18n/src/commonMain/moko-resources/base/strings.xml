@@ -1138,4 +1138,31 @@
     <string name="document_text_size">Text size</string>
     <string name="document_scroll">Scroll instead of turning pages</string>
     <string name="document_progress">%1$d%% read</string>
+
+    <!-- ManTLivre: annotations -->
+    <string name="annotations">Annotations</string>
+    <string name="annotation_bookmark">Bookmark</string>
+    <string name="annotation_note">Note</string>
+    <string name="annotation_note_hint">Write a note</string>
+    <string name="annotation_edit">Edit annotation</string>
+    <string name="annotation_share">Share quote</string>
+    <string name="annotation_delete_confirm">Delete this annotation?</string>
+    <string name="document_highlight">Highlight</string>
+    <string name="document_add_note">Add note</string>
+    <string name="document_bookmark_add">Bookmark this page</string>
+    <string name="document_bookmark_remove">Remove bookmark</string>
+    <string name="annotations_empty_document">No annotations in this book yet. Select text to highlight it or add a note, or bookmark a page from the top bar.</string>
+    <string name="annotations_empty">No annotations yet. Highlights, notes and bookmarks you make in books show up here.</string>
+    <string name="annotations_no_results">No annotations match.</string>
+    <string name="annotations_search">Search highlights and notes</string>
+    <string name="annotations_filter_bookmarks">Bookmarks</string>
+    <string name="annotations_filter_highlights">Highlights</string>
+    <string name="annotations_filter_notes">With notes</string>
+    <string name="annotations_all_documents">All books</string>
+    <string name="annotations_unknown_document">Untitled book</string>
+    <string name="annotations_document_missing">This book is no longer in the library. Open it from the library once, then try again.</string>
+    <string name="annotations_export_markdown">Export as Markdown</string>
+    <string name="annotations_export_text">Export as plain text</string>
+    <string name="annotations_exported">Annotations exported</string>
+    <string name="annotations_export_failed">Couldn't export the annotations: %1$s</string>
 </resources>

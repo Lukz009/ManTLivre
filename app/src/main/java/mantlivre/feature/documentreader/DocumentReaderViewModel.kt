@@ -22,16 +22,29 @@ import eu.kanade.domain.source.interactor.GetIncognitoState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import logcat.LogPriority
+import mantlivre.data.AnnotatedDocument
+import mantlivre.data.AnnotationKind
+import mantlivre.data.AnnotationRepository
+import mantlivre.data.DocumentAnnotation
 import mantlivre.data.DocumentFileRepository
 import mantlivre.data.DocumentProgressRepository
 import mantlivre.documentreader.EpubOpener
+import mantlivre.feature.annotations.DefaultHighlightColor
 import mantlivre.feature.documents.DocumentSource
 import mantlivre.feature.documents.documentFingerprintOf
 import mihon.core.metro.AppCoroutineScope
@@ -54,6 +67,7 @@ import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.i18n.MR
 import tachiyomi.source.local.LocalSource
 import tachiyomi.source.local.io.Format
+import java.util.UUID
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -74,6 +88,7 @@ class DocumentReaderViewModel(
     private val sourceManager: SourceManager,
     private val documentFileRepository: DocumentFileRepository,
     private val documentProgressRepository: DocumentProgressRepository,
+    private val annotationRepository: AnnotationRepository,
     private val documentReaderPreferences: DocumentReaderPreferences,
 ) : ViewModel() {
 
@@ -96,6 +111,7 @@ class DocumentReaderViewModel(
 
     class Book(
         val title: String,
+        val author: String?,
         val chapterId: Long,
         val fingerprint: String,
         val publication: Publication,
@@ -109,6 +125,9 @@ class DocumentReaderViewModel(
 
     private val mangaId = savedState.get<Long>("manga") ?: -1L
     private val chapterId = savedState.get<Long>("chapter") ?: -1L
+
+    /** A place to open at instead of where the book was left, such as an annotation picked from the list. */
+    private val requestedLocator = savedState.get<String>("locator")
 
     private val mutableState = MutableStateFlow<State>(State.Loading)
     val state: StateFlow<State> = mutableState.asStateFlow()
@@ -125,6 +144,24 @@ class DocumentReaderViewModel(
 
     private val mutableProgress = MutableStateFlow<Double?>(null)
     val progress: StateFlow<Double?> = mutableProgress.asStateFlow()
+
+    private val currentLocator = MutableStateFlow<Locator?>(null)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val annotations: StateFlow<List<DocumentAnnotation>> = state
+        .map { (it as? State.Ready)?.book?.fingerprint }
+        .distinctUntilChanged()
+        .flatMapLatest { fingerprint ->
+            if (fingerprint == null) flowOf(emptyList()) else annotationRepository.subscribeForDocument(fingerprint)
+        }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** The bookmark on the page being read, if there's one. */
+    val currentBookmark: StateFlow<DocumentAnnotation?> = combine(annotations, currentLocator) { annotations, locator ->
+        locator ?: return@combine null
+        annotations.firstOrNull { it.kind == AnnotationKind.BOOKMARK && isSamePage(it.locator, locator) }
+    }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val progressWrites = Mutex()
     private var readStartTime: Instant? = null
@@ -157,15 +194,22 @@ class DocumentReaderViewModel(
             val publication = EpubOpener(context).open(uri)
             val savedLocator = documentProgressRepository.get(fingerprint)
                 ?.let { Locator.fromJSON(JSONObject(it)) }
+            val startLocator = requestedLocator?.let { Locator.fromJSON(JSONObject(it)) } ?: savedLocator
 
-            locator = savedLocator
+            locator = startLocator
+            // Refreshed on each opening, so the annotations list opens this book from where it's found now
+            annotationRepository.putDocument(
+                AnnotatedDocument(fingerprint, manga.title, manga.author, mangaId = manga.id, chapterId = chapter.id),
+                updatedAt = Clock.System.now().toEpochMilliseconds(),
+            )
             mutableState.value = State.Ready(
                 Book(
                     title = manga.title,
+                    author = manga.author,
                     chapterId = chapter.id,
                     fingerprint = fingerprint,
                     publication = publication,
-                    initialLocator = savedLocator,
+                    initialLocator = startLocator,
                     incognito = getIncognitoState.await(manga.source),
                     read = chapter.read,
                 ),
@@ -181,6 +225,7 @@ class DocumentReaderViewModel(
     fun onLocatorChanged(newLocator: Locator) {
         val book = book ?: return
         locator = newLocator
+        currentLocator.value = newLocator
         mutableProgress.value = newLocator.locations.totalProgression
         // Scrolled books have no pages, so reaching the end of the last resource is the end
         val endOfLastResource = isLastResource(book, newLocator) && (newLocator.locations.progression ?: 0.0) >= 0.99
@@ -218,9 +263,74 @@ class DocumentReaderViewModel(
         }
     }
 
+    /** Readium splits a book in positions of about a page; a bookmark marks the position it was added at. */
+    private fun isSamePage(bookmarkLocator: String, here: Locator): Boolean {
+        val bookmark = runCatching { Locator.fromJSON(JSONObject(bookmarkLocator)) }.getOrNull() ?: return false
+        val position = here.locations.position ?: return false
+        return bookmark.href == here.href && bookmark.locations.position == position
+    }
+
     private fun isLastResource(book: Book, locator: Locator): Boolean {
         val readingOrder = book.publication.readingOrder
         return readingOrder.indexOfFirstWithHref(locator.href) == readingOrder.lastIndex
+    }
+
+    fun toggleBookmark() {
+        val book = book ?: return
+        val here = locator ?: return
+        val bookmark = currentBookmark.value
+        appScope.launch {
+            if (bookmark != null) {
+                annotationRepository.delete(bookmark.syncId, Clock.System.now().toEpochMilliseconds())
+            } else {
+                annotationRepository.add(newAnnotation(book, AnnotationKind.BOOKMARK, here, color = null))
+            }
+        }
+    }
+
+    /** Highlights the selected text and returns the new highlight's id, before it's written. */
+    fun addHighlight(selection: Locator): String? {
+        val book = book ?: return null
+        // A selection has its place in its chapter but not always in the book; it's on the page being read
+        val place = locator
+        val selectionWithPlace = selection.copy(
+            title = selection.title ?: place?.title,
+            locations = selection.locations.copy(
+                totalProgression = selection.locations.totalProgression ?: place?.locations?.totalProgression,
+            ),
+        )
+        val highlight = newAnnotation(book, AnnotationKind.HIGHLIGHT, selectionWithPlace, DefaultHighlightColor)
+        appScope.launch { annotationRepository.add(highlight) }
+        return highlight.syncId
+    }
+
+    private fun newAnnotation(book: Book, kind: AnnotationKind, at: Locator, color: Int?): DocumentAnnotation {
+        val now = Clock.System.now().toEpochMilliseconds()
+        return DocumentAnnotation(
+            syncId = UUID.randomUUID().toString(),
+            fingerprint = book.fingerprint,
+            kind = kind,
+            locator = at.toJSON().toString(),
+            progression = at.locations.totalProgression ?: 0.0,
+            chapterTitle = at.title,
+            selectedText = at.text.highlight?.takeIf { kind == AnnotationKind.HIGHLIGHT },
+            note = null,
+            color = color,
+            createdAt = now,
+            updatedAt = now,
+        )
+    }
+
+    fun setAnnotationNote(syncId: String, note: String) {
+        appScope.launch { annotationRepository.setNote(syncId, note, Clock.System.now().toEpochMilliseconds()) }
+    }
+
+    fun setAnnotationColor(syncId: String, color: Int) {
+        appScope.launch { annotationRepository.setColor(syncId, color, Clock.System.now().toEpochMilliseconds()) }
+    }
+
+    fun deleteAnnotation(syncId: String) {
+        appScope.launch { annotationRepository.delete(syncId, Clock.System.now().toEpochMilliseconds()) }
     }
 
     fun startReadTimer() {

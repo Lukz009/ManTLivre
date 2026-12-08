@@ -33,11 +33,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.AppBar
+import mantlivre.data.DocumentAnnotation
+import mantlivre.feature.annotations.AnnotationRow
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.FormatListBulleted
 import mihon.icons.materialsymbols.rounded.Add
+import mihon.icons.materialsymbols.rounded.BookmarkAdd
+import mihon.icons.materialsymbols.rounded.Edit
+import mihon.icons.materialsymbols.rounded.EditNote
 import mihon.icons.materialsymbols.rounded.Remove
 import mihon.icons.materialsymbols.rounded.Settings
+import mihon.icons.materialsymbols.roundedfilled.Bookmark
 import org.readium.r2.navigator.epub.EpubPreferences
 import org.readium.r2.navigator.preferences.Theme
 import org.readium.r2.shared.ExperimentalReadiumApi
@@ -46,7 +52,7 @@ import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 import kotlin.math.roundToInt
 
-private enum class Sheet { CONTENTS, APPEARANCE }
+private enum class Sheet { CONTENTS, ANNOTATIONS, APPEARANCE }
 
 /** The bars over the book while the menu is shown, and the contents and appearance sheets they open. */
 @Composable
@@ -56,6 +62,11 @@ fun DocumentReaderMenu(
     tableOfContents: List<Link>,
     preferences: EpubPreferences,
     onPreferencesChange: (EpubPreferences) -> Unit,
+    annotations: List<DocumentAnnotation>,
+    bookmarked: Boolean,
+    onToggleBookmark: () -> Unit,
+    onOpenAnnotation: (DocumentAnnotation) -> Unit,
+    onEditAnnotation: (DocumentAnnotation) -> Unit,
     onOpenLink: (Link) -> Unit,
     onHide: () -> Unit,
     onBack: () -> Unit,
@@ -77,6 +88,25 @@ fun DocumentReaderMenu(
             title = title,
             navigateUp = onBack,
             actions = {
+                IconButton(onClick = onToggleBookmark) {
+                    if (bookmarked) {
+                        Icon(
+                            imageVector = MaterialSymbols.RoundedFilled.Bookmark,
+                            contentDescription = stringResource(MR.strings.document_bookmark_remove),
+                        )
+                    } else {
+                        Icon(
+                            imageVector = MaterialSymbols.Rounded.BookmarkAdd,
+                            contentDescription = stringResource(MR.strings.document_bookmark_add),
+                        )
+                    }
+                }
+                IconButton(onClick = { sheet = Sheet.ANNOTATIONS }) {
+                    Icon(
+                        imageVector = MaterialSymbols.Rounded.EditNote,
+                        contentDescription = stringResource(MR.strings.annotations),
+                    )
+                }
                 if (tableOfContents.isNotEmpty()) {
                     IconButton(onClick = { sheet = Sheet.CONTENTS }) {
                         Icon(
@@ -120,10 +150,57 @@ fun DocumentReaderMenu(
                 },
             )
         }
+        Sheet.ANNOTATIONS -> ModalBottomSheet(onDismissRequest = { sheet = null }) {
+            AnnotationsList(
+                annotations = annotations,
+                onOpen = {
+                    sheet = null
+                    onOpenAnnotation(it)
+                },
+                onEdit = {
+                    sheet = null
+                    onEditAnnotation(it)
+                },
+            )
+        }
         Sheet.APPEARANCE -> ModalBottomSheet(onDismissRequest = { sheet = null }) {
             AppearanceSettings(preferences, onPreferencesChange)
         }
         null -> {}
+    }
+}
+
+@Composable
+private fun AnnotationsList(
+    annotations: List<DocumentAnnotation>,
+    onOpen: (DocumentAnnotation) -> Unit,
+    onEdit: (DocumentAnnotation) -> Unit,
+) {
+    if (annotations.isEmpty()) {
+        Text(
+            text = stringResource(MR.strings.annotations_empty_document),
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier
+                .navigationBarsPadding()
+                .padding(24.dp),
+        )
+        return
+    }
+    LazyColumn(modifier = Modifier.navigationBarsPadding()) {
+        items(annotations, key = { it.syncId }) { annotation ->
+            AnnotationRow(
+                annotation = annotation,
+                onClick = { onOpen(annotation) },
+                trailing = {
+                    IconButton(onClick = { onEdit(annotation) }) {
+                        Icon(
+                            imageVector = MaterialSymbols.Rounded.Edit,
+                            contentDescription = stringResource(MR.strings.annotation_edit),
+                        )
+                    }
+                },
+            )
+        }
     }
 }
 

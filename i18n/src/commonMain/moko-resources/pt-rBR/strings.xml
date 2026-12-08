@@ -956,4 +956,31 @@
     <string name="document_text_size">Tamanho do texto</string>
     <string name="document_scroll">Rolar em vez de virar páginas</string>
     <string name="document_progress">%1$d%% lido</string>
+
+    <!-- ManTLivre: anotações -->
+    <string name="annotations">Anotações</string>
+    <string name="annotation_bookmark">Marcador</string>
+    <string name="annotation_note">Nota</string>
+    <string name="annotation_note_hint">Escreva uma nota</string>
+    <string name="annotation_edit">Editar anotação</string>
+    <string name="annotation_share">Compartilhar citação</string>
+    <string name="annotation_delete_confirm">Excluir esta anotação?</string>
+    <string name="document_highlight">Destacar</string>
+    <string name="document_add_note">Anotar</string>
+    <string name="document_bookmark_add">Marcar esta página</string>
+    <string name="document_bookmark_remove">Remover marcador</string>
+    <string name="annotations_empty_document">Ainda não há anotações neste livro. Selecione um trecho para destacar ou anotar, ou marque uma página pela barra de cima.</string>
+    <string name="annotations_empty">Ainda não há anotações. Os destaques, notas e marcadores que você fizer nos livros aparecem aqui.</string>
+    <string name="annotations_no_results">Nenhuma anotação encontrada.</string>
+    <string name="annotations_search">Buscar em destaques e notas</string>
+    <string name="annotations_filter_bookmarks">Marcadores</string>
+    <string name="annotations_filter_highlights">Destaques</string>
+    <string name="annotations_filter_notes">Com nota</string>
+    <string name="annotations_all_documents">Todos os livros</string>
+    <string name="annotations_unknown_document">Livro sem título</string>
+    <string name="annotations_document_missing">Este livro não está mais na biblioteca. Abra-o uma vez pela biblioteca e tente de novo.</string>
+    <string name="annotations_export_markdown">Exportar em Markdown</string>
+    <string name="annotations_export_text">Exportar em texto</string>
+    <string name="annotations_exported">Anotações exportadas</string>
+    <string name="annotations_export_failed">Não foi possível exportar as anotações: %1$s</string>
 </resources>
