@@ -1,0 +1,52 @@
+CREATE TABLE annotation(
+    id INTEGER NOT NULL PRIMARY KEY,
+    sync_id TEXT NOT NULL UNIQUE,
+    fingerprint TEXT NOT NULL,
+    kind INTEGER NOT NULL,
+    locator TEXT NOT NULL,
+    progression REAL NOT NULL,
+    chapter_title TEXT,
+    selected_text TEXT,
+    note TEXT,
+    color INTEGER,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    deleted_at INTEGER
+);
+
+CREATE INDEX annotation_fingerprint ON annotation(fingerprint);
+
+CREATE TABLE annotated_document(
+    fingerprint TEXT NOT NULL PRIMARY KEY,
+    title TEXT NOT NULL,
+    author TEXT,
+    manga_id INTEGER,
+    chapter_id INTEGER,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE VIRTUAL TABLE annotation_fts USING fts5(
+    selected_text,
+    note,
+    chapter_title,
+    tokenize = 'unicode61 remove_diacritics 2'
+);
+
+CREATE TRIGGER annotation_fts_insert AFTER INSERT ON annotation
+BEGIN
+    INSERT INTO annotation_fts(rowid, selected_text, note, chapter_title)
+    VALUES (new.id, new.selected_text, new.note, new.chapter_title);
+END;
+
+CREATE TRIGGER annotation_fts_update AFTER UPDATE ON annotation
+BEGIN
+    DELETE FROM annotation_fts WHERE rowid = old.id;
+    INSERT INTO annotation_fts(rowid, selected_text, note, chapter_title)
+    VALUES (new.id, new.selected_text, new.note, new.chapter_title);
+END;
+
+CREATE TRIGGER annotation_fts_delete AFTER DELETE ON annotation
+BEGIN
+    DELETE FROM annotation_fts WHERE rowid = old.id;
+END;
+

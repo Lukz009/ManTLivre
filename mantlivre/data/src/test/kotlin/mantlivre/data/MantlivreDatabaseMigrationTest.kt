@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test
 class MantlivreDatabaseMigrationTest {
 
     @Test
-    fun `a version 1 database keeps its states and gains document files and progress`() = runTest {
+    fun `a version 1 database keeps its states and gains document files, progress and annotations`() = runTest {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         // The schema as first released, before document files
         driver.execute(
@@ -39,5 +39,22 @@ class MantlivreDatabaseMigrationTest {
         DocumentFileRepository(database).getAll() shouldBe listOf(file)
         DocumentProgressRepository(database).put("v1:1:a", "{}", updatedAt = 0)
         DocumentProgressRepository(database).get("v1:1:a") shouldBe "{}"
+        val annotations = AnnotationRepository(database)
+        annotations.add(
+            DocumentAnnotation(
+                syncId = "a",
+                fingerprint = "v1:1:a",
+                kind = AnnotationKind.HIGHLIGHT,
+                locator = "{}",
+                progression = 0.0,
+                chapterTitle = null,
+                selectedText = "migrado",
+                note = null,
+                color = null,
+                createdAt = 0,
+                updatedAt = 0,
+            ),
+        )
+        annotations.search("migrado") shouldBe setOf("a")
     }
 }

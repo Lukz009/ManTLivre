@@ -1,0 +1,115 @@
+-- Bookmarks and highlights in text documents, keyed by the file's fingerprint like its progress, so they follow a
+-- moved file. A note is a highlight or bookmark with note text. Rows are deleted logically (deleted_at), so a later
+-- sync can tell a deletion from a row never seen; sync_id is the stable id across devices and the reader's
+-- decoration id.
+CREATE TABLE annotation(
+    id INTEGER NOT NULL PRIMARY KEY,
+    sync_id TEXT NOT NULL UNIQUE,
+    fingerprint TEXT NOT NULL,
+    kind INTEGER NOT NULL,
+    locator TEXT NOT NULL,
+    progression REAL NOT NULL,
+    chapter_title TEXT,
+    selected_text TEXT,
+    note TEXT,
+    color INTEGER,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    deleted_at INTEGER
+);
+
+CREATE INDEX annotation_fingerprint ON annotation(fingerprint);
+
+-- The title and author of an annotated document, kept here so its annotations still read well after the work leaves
+-- the library, and the last work and chapter it was opened from, to open it again from the annotations.
+CREATE TABLE annotated_document(
+    fingerprint TEXT NOT NULL PRIMARY KEY,
+    title TEXT NOT NULL,
+    author TEXT,
+    manga_id INTEGER,
+    chapter_id INTEGER,
+    updated_at INTEGER NOT NULL
+);
+
+-- Full text search over the annotations. A plain FTS5 table with its own copy of the text, kept by triggers under
+-- the annotation's id; annotations are short, so the copy is cheap.
+CREATE VIRTUAL TABLE annotation_fts USING fts5(
+    selected_text,
+    note,
+    chapter_title,
+    tokenize = 'unicode61 remove_diacritics 2'
+);
+
+CREATE TRIGGER annotation_fts_insert AFTER INSERT ON annotation
+BEGIN
+    INSERT INTO annotation_fts(rowid, selected_text, note, chapter_title)
+    VALUES (new.id, new.selected_text, new.note, new.chapter_title);
+END;
+
+CREATE TRIGGER annotation_fts_update AFTER UPDATE ON annotation
+BEGIN
+    DELETE FROM annotation_fts WHERE rowid = old.id;
+    INSERT INTO annotation_fts(rowid, selected_text, note, chapter_title)
+    VALUES (new.id, new.selected_text, new.note, new.chapter_title);
+END;
+
+CREATE TRIGGER annotation_fts_delete AFTER DELETE ON annotation
+BEGIN
+    DELETE FROM annotation_fts WHERE rowid = old.id;
+END;
+
+getForDocument:
+SELECT *
+FROM annotation
+WHERE fingerprint = :fingerprint AND deleted_at IS NULL
+ORDER BY progression, created_at;
+
+getAll:
+SELECT *
+FROM annotation
+WHERE deleted_at IS NULL
+ORDER BY created_at DESC;
+
+search:
+SELECT annotation.sync_id
+FROM annotation_fts
+JOIN annotation ON annotation.id = annotation_fts.rowid
+WHERE annotation_fts MATCH :query AND annotation.deleted_at IS NULL;
+
+insert:
+INSERT INTO annotation(
+    sync_id, fingerprint, kind, locator, progression, chapter_title, selected_text, note, color, created_at, updated_at
+)
+VALUES (
+    :syncId, :fingerprint, :kind, :locator, :progression, :chapterTitle, :selectedText, :note, :color, :createdAt,
+    :createdAt
+);
+
+updateNote:
+UPDATE annotation
+SET note = :note, updated_at = :updatedAt
+WHERE sync_id = :syncId;
+
+updateColor:
+UPDATE annotation
+SET color = :color, updated_at = :updatedAt
+WHERE sync_id = :syncId;
+
+softDelete:
+UPDATE annotation
+SET deleted_at = :deletedAt, updated_at = :deletedAt
+WHERE sync_id = :syncId;
+
+getDocuments:
+SELECT *
+FROM annotated_document;
+
+upsertDocument:
+INSERT INTO annotated_document(fingerprint, title, author, manga_id, chapter_id, updated_at)
+VALUES (:fingerprint, :title, :author, :mangaId, :chapterId, :updatedAt)
+ON CONFLICT(fingerprint) DO UPDATE SET
+    title = excluded.title,
+    author = excluded.author,
+    manga_id = excluded.manga_id,
+    chapter_id = excluded.chapter_id,
+    updated_at = excluded.updated_at;
