@@ -6,8 +6,8 @@ import androidx.compose.ui.graphics.Color
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Bookmark
-import mihon.icons.materialsymbols.roundedfilled.Bookmark
+import mihon.icons.materialsymbols.rounded.Star
+import mihon.icons.materialsymbols.roundedfilled.Star
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -42,9 +42,9 @@ fun ReaderTopBar(
                                 },
                             ),
                             icon = if (bookmarked) {
-                                MaterialSymbols.RoundedFilled.Bookmark
+                                MaterialSymbols.RoundedFilled.Star
                             } else {
-                                MaterialSymbols.Rounded.Bookmark
+                                MaterialSymbols.Rounded.Star
                             },
                             onClick = onToggleBookmarked,
                         ),

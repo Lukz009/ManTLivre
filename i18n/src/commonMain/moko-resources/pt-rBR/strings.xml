@@ -14,7 +14,7 @@
     <string name="label_backup">Backup e restauração</string>
     <string name="action_settings">Configurações</string>
     <string name="action_filter">Filtrar</string>
-    <string name="action_filter_bookmarked">Favorito</string>
+    <string name="action_filter_bookmarked">Com estrela</string>
     <string name="action_filter_unread">Não lido</string>
     <string name="action_sort_alpha">Alfabeticamente</string>
     <string name="action_sort_total">Total de capítulos</string>
@@ -25,8 +25,8 @@
     <string name="action_mark_as_unread">Marcar como não lido</string>
     <string name="action_mark_previous_as_read">Marcar anteriores como lidos</string>
     <string name="action_download">Fazer download</string>
-    <string name="action_bookmark">Adicionar capítulo aos favoritos</string>
-    <string name="action_remove_bookmark">Remover capítulo dos favoritos</string>
+    <string name="action_bookmark">Marcar capítulo com estrela</string>
+    <string name="action_remove_bookmark">Tirar estrela do capítulo</string>
     <string name="action_delete">Remover</string>
     <string name="action_update_library">Atualizar biblioteca</string>
     <string name="action_edit">Editar</string>
@@ -378,7 +378,7 @@
     <string name="channel_complete">Concluído</string>
     <string name="channel_errors">Erros</string>
     <string name="backup_restore_missing_trackers">Monitoradores sem login realizado:</string>
-    <string name="pref_remove_bookmarked_chapters">Permitir a exclusão de capítulos favoritos</string>
+    <string name="pref_remove_bookmarked_chapters">Permitir a exclusão de capítulos com estrela</string>
     <string name="pref_category_delete_chapters">Excluir capítulos</string>
     <string name="no_chapters_error">Nenhum capítulo encontrado</string>
     <string name="chapter_settings_updated">Configurações padrões de capítulo atualizadas</string>
@@ -820,7 +820,7 @@
     <string name="pref_display_images_description">Renderizar imagens em descrições de mangá</string>
     <string name="pref_disallow_non_ascii_filenames">Não permitir nomes de arquivos não ASCII</string>
     <string name="pref_disallow_non_ascii_filenames_details">Garante a compatibilidade com determinadas mídias de armazenamento que não suportam Unicode. Quando esta opção estiver ativada, você precisará renomear manualmente as pastas de origem e de mangá, substituindo os caracteres não ASCII por suas representações hexadecimais UTF-8 em minúsculas. Os arquivos de capítulos não precisam ser renomeados.</string>
-    <string name="download_bookmarked">Favoritos</string>
+    <string name="download_bookmarked">Com estrela</string>
     <string name="pref_download_concurrent_pages">Download simultâneo de páginas</string>
     <string name="pref_download_concurrent_pages_summary">Páginas baixadas simultâneamente por fonte</string>
     <string name="action_filter_excluded_scanlators">Filtrar scanlators excluídos</string>
