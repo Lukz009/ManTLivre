@@ -1175,4 +1175,32 @@
     <string name="annotations_export_text">Export as plain text</string>
     <string name="annotations_exported">Annotations exported</string>
     <string name="annotations_export_failed">Couldn't export the annotations: %1$s</string>
+
+    <!-- ManTLivre: join works -->
+    <string name="merge_works">Join works</string>
+    <string name="merge_works_title_label">Name of the joined work</string>
+    <string name="merge_works_works">Works to join</string>
+    <string name="merge_works_files">%1$d chapters · folder %2$s</string>
+    <string name="merge_works_target">The others join this one</string>
+    <string name="merge_works_cover">Cover</string>
+    <string name="merge_works_author">Author</string>
+    <string name="merge_works_description">Description</string>
+    <string name="merge_works_preview">%1$d files move into “%2$s”.</string>
+    <string name="merge_works_preview_duplicates">%1$d repeated files are kept once, with their reading progress combined.</string>
+    <string name="merge_works_preview_renamed">%1$d files share a name with different content: both are kept, one with a number added.</string>
+    <string name="merge_works_preview_safe">No file is deleted. Folders left empty go to a hidden folder, and the last join can be undone from the library menu.</string>
+    <string name="merge_works_confirm">Join</string>
+    <string name="merge_works_done">Works joined: %1$d files moved</string>
+    <string name="merge_works_done_pending">Statuses and page notes will follow the next time the app starts</string>
+    <string name="merge_works_failed">Couldn't join the works, nothing was changed: %1$s</string>
+    <string name="merge_works_refused_too_few">Select at least two works</string>
+    <string name="merge_works_refused_not_local">Only works from the local source can be joined</string>
+    <string name="merge_works_refused_missing">A selected work or its folder is no longer there</string>
+    <string name="merge_works_refused_name_taken">Another work already uses this name</string>
+    <string name="merge_works_refused_empty_title">Type a name</string>
+    <string name="merge_works_undo">Undo last join</string>
+    <string name="merge_works_undo_confirm">Undo joining “%1$s”? The works go back to their own folders, and what you read since is kept.</string>
+    <string name="merge_works_undone">Join undone</string>
+    <string name="merge_works_undo_blocked">Can't undo: some joined files were moved or deleted</string>
+    <string name="merge_works_undo_failed">Couldn't undo the join: %1$s</string>
 </resources>

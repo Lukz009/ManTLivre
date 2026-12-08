@@ -39,6 +39,8 @@ fun LibraryToolbar(
     onClickOpenRandomManga: () -> Unit,
     onClickOpenFile: () -> Unit,
     onClickDocumentFolders: () -> Unit,
+    onClickJoinWorks: (() -> Unit)?,
+    onClickUndoJoin: (() -> Unit)?,
     searchQuery: String?,
     onSearchQueryChange: (String?) -> Unit,
     scrollBehavior: TopAppBarScrollBehavior?,
@@ -48,6 +50,7 @@ fun LibraryToolbar(
         onClickUnselectAll = onClickUnselectAll,
         onClickSelectAll = onClickSelectAll,
         onClickInvertSelection = onClickInvertSelection,
+        onClickJoinWorks = onClickJoinWorks,
     )
     else -> LibraryRegularToolbar(
         title = title,
@@ -60,6 +63,7 @@ fun LibraryToolbar(
         onClickOpenRandomManga = onClickOpenRandomManga,
         onClickOpenFile = onClickOpenFile,
         onClickDocumentFolders = onClickDocumentFolders,
+        onClickUndoJoin = onClickUndoJoin,
         scrollBehavior = scrollBehavior,
     )
 }
@@ -76,6 +80,7 @@ private fun LibraryRegularToolbar(
     onClickOpenRandomManga: () -> Unit,
     onClickOpenFile: () -> Unit,
     onClickDocumentFolders: () -> Unit,
+    onClickUndoJoin: (() -> Unit)?,
     scrollBehavior: TopAppBarScrollBehavior?,
 ) {
     val pillAlpha = if (isSystemInDarkTheme()) 0.12f else 0.08f
@@ -130,7 +135,10 @@ private fun LibraryRegularToolbar(
                         title = stringResource(MR.strings.document_folders),
                         onClick = onClickDocumentFolders,
                     ),
-                ),
+                    onClickUndoJoin?.let {
+                        AppBar.OverflowAction(title = stringResource(MR.strings.merge_works_undo), onClick = it)
+                    },
+                ).filterNotNull(),
             )
         },
         scrollBehavior = scrollBehavior,
@@ -143,6 +151,7 @@ private fun LibrarySelectionToolbar(
     onClickUnselectAll: () -> Unit,
     onClickSelectAll: () -> Unit,
     onClickInvertSelection: () -> Unit,
+    onClickJoinWorks: (() -> Unit)?,
 ) {
     AppBar(
         titleContent = { Text(text = "$selectedCount") },
@@ -159,7 +168,10 @@ private fun LibrarySelectionToolbar(
                         icon = MaterialSymbols.Rounded.FlipToBack,
                         onClick = onClickInvertSelection,
                     ),
-                ),
+                    onClickJoinWorks?.let {
+                        AppBar.OverflowAction(title = stringResource(MR.strings.merge_works), onClick = it)
+                    },
+                ).filterNotNull(),
             )
         },
         isActionMode = true,

@@ -24,7 +24,7 @@ class MergeRecoveryMigration(
         // Moving files can take a while, and the first screen waits on the migrations
         appScope.launch {
             try {
-                mergeWorks.engine.recover()
+                mergeWorks.recover()
             } catch (e: Exception) {
                 logcat(LogPriority.ERROR, e) { "Couldn't recover an interrupted merge" }
             }

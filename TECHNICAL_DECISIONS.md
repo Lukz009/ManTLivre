@@ -277,3 +277,40 @@ Cada decisão tem: contexto, decisão, consequências e estado (**vigente**, **s
   leitor já usa para restaurar o estado.
 - **Consequências:** a nota segue a URL do capítulo. Uma obra local cujos arquivos mudem de pasta (a futura ação
   "Juntar obras") precisa reescrever essas chaves. Os documentos continuam com os próprios marcadores e destaques.
+
+## TD-015 — Juntar obras locais
+
+- **Data:** 2026-12-08 · **Estado:** vigente
+- **Contexto:** volumes e capítulos de uma série chegam como obras separadas na biblioteca (arquivos abertos antes do
+  agrupamento da TD-013, nomes diferentes, pastas copiadas). O usuário pediu uma ação para juntá-las sem perder
+  progresso, histórico, estrelas, categorias, notas e status, com reversão e sem apagar arquivos.
+- **Escopo aprovado:** só obras da fonte local; os arquivos são **movidos** para a pasta da obra final. Juntar só no
+  banco não basta: a sincronização de capítulos do Mihon apaga os capítulos cujo arquivo não está na pasta da obra.
+- **Decisão (motor):** `MergeLocalWorks` planeja (`MergePlanner`, puro) e executa. A obra-alvo é a que já tem a pasta
+  com o nome final, senão a da mesma série, senão a com mais arquivos. As linhas de `chapters` mudam de obra no lugar,
+  com os mesmos ids, e o histórico vai junto, então leitura, página, estrela e histórico continuam em cada capítulo.
+  Arquivo repetido (mesmo nome, tamanho e `DocumentFingerprint`) não é movido: o progresso das duas cópias é somado
+  (lido = OU, estrela = OU, página da leitura mais recente, tempo somado) e fica a cópia da obra-alvo. Nome igual com
+  conteúdo diferente ganha " (2)". As obras de origem saem da biblioteca (as linhas ficam, para desfazer), as pastas
+  vazias vão para `.mantlivre-merged/<id>/` (oculta da fonte local) e nada é apagado. Status de leitura (o da
+  obra-alvo vence) e notas de página (TD-014) passam para a obra final.
+- **Decisão (transação):** o banco da biblioteca, o `mantlivre.db` e os arquivos não cabem numa transação só. Um
+  diário (`work_merge`, migração 4 do `mantlivre.db`) registra cada passo antes: arquivos (cada movimento marcado),
+  transação única na biblioteca, depois status e notas. Falha antes do commit move os arquivos de volta; uma
+  interrupção é concluída ou revertida na próxima abertura (`MergeRecoveryMigration`); se status e notas falharem,
+  são tentados de novo. As consultas da biblioteca ficam em `LibraryMergeDatabase`, no módulo `data`, que é o dono do
+  SQLDelight.
+- **Decisão (desfazer):** só a última junção, e só enquanto todos os arquivos movidos estão onde ela os pôs. Desfaz o
+  banco primeiro e depois devolve os arquivos, de forma idempotente; o que foi lido depois da junção fica, porque o
+  progresso mora em cada capítulo. Uma obra que a biblioteca esqueceu é recriada.
+- **Decisão (interface):** na seleção da biblioteca, "Juntar obras" (menu ⋮) aparece com 2 ou mais obras locais
+  selecionadas. A tela mostra capa, título, autor, número de capítulos e pasta de cada obra, o nome final editável
+  (sugestão: a série mais comum pelos nomes), a escolha de capa e, quando as obras divergem, de autor e descrição, e
+  uma prévia com arquivos movidos, repetidos e renomeados. "Desfazer última junção" fica no menu da biblioteca.
+- **Decisão (nomes):** `parseFileName` separa volume (`Vol`, `v.`, `Volume`, `Tomo`), capítulo (`Cap`, `Capítulo`,
+  `Chapter`, `ch.`) e ambíguo (`#` ou número solto no fim), guarda o número como escrito e descarta o que vem depois
+  (o autor). Ao abrir um arquivo, um nome ambíguo só entra numa série que já existe, para `Mob Psycho 100` não virar
+  `Mob Psycho`; os outros casos podem ser juntados depois pela ação.
+- **Consequências:** obras de extensões não são juntadas (a Migração do Mihon cobre a troca de fonte). Mover arquivos
+  em armazenamento SAF pode cair na cópia com verificação de tamanho e remoção da origem. Não há diálogo de
+  confirmação na importação; a junção manual cobre os casos ambíguos.

@@ -8,6 +8,9 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import eu.kanade.tachiyomi.util.storage.DiskUtil
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import mantlivre.data.AnnotatedDocument
@@ -54,6 +57,24 @@ class MergeWorks(
         folderNameOf = DiskUtil::buildValidFilename,
         now = { Clock.System.now().toEpochMilliseconds() },
     )
+
+    private val undoable = MutableStateFlow<String?>(null)
+
+    /** The title of the join "Undo last join" would undo, or null when there is none. */
+    val undoableTitle: StateFlow<String?> = undoable.asStateFlow()
+
+    suspend fun merge(request: MergeRequest): MergeResult = engine.merge(request).also { refreshUndoable() }
+
+    suspend fun undoLast(): UndoResult = engine.undoLast().also { refreshUndoable() }
+
+    suspend fun recover() {
+        engine.recover()
+        refreshUndoable()
+    }
+
+    suspend fun refreshUndoable() {
+        undoable.value = engine.undoableTitle()
+    }
 }
 
 @Inject

@@ -993,4 +993,32 @@
     <string name="annotations_export_text">Exportar em texto</string>
     <string name="annotations_exported">Anotações exportadas</string>
     <string name="annotations_export_failed">Não foi possível exportar as anotações: %1$s</string>
+
+    <!-- ManTLivre: join works -->
+    <string name="merge_works">Juntar obras</string>
+    <string name="merge_works_title_label">Nome da obra unificada</string>
+    <string name="merge_works_works">Obras a juntar</string>
+    <string name="merge_works_files">%1$d capítulos · pasta %2$s</string>
+    <string name="merge_works_target">As outras entram nesta</string>
+    <string name="merge_works_cover">Capa</string>
+    <string name="merge_works_author">Autor</string>
+    <string name="merge_works_description">Descrição</string>
+    <string name="merge_works_preview">%1$d arquivos vão para “%2$s”.</string>
+    <string name="merge_works_preview_duplicates">%1$d arquivos repetidos ficam em uma só cópia, com o progresso de leitura somado.</string>
+    <string name="merge_works_preview_renamed">%1$d arquivos têm o mesmo nome e conteúdo diferente: os dois são mantidos, um com um número no nome.</string>
+    <string name="merge_works_preview_safe">Nenhum arquivo é apagado. Pastas que ficarem vazias vão para uma pasta oculta, e a última junção pode ser desfeita pelo menu da biblioteca.</string>
+    <string name="merge_works_confirm">Juntar</string>
+    <string name="merge_works_done">Obras juntadas: %1$d arquivos movidos</string>
+    <string name="merge_works_done_pending">Status e notas de página serão movidos na próxima abertura do app</string>
+    <string name="merge_works_failed">Não foi possível juntar as obras; nada foi alterado: %1$s</string>
+    <string name="merge_works_refused_too_few">Selecione pelo menos duas obras</string>
+    <string name="merge_works_refused_not_local">Só obras da fonte local podem ser juntadas</string>
+    <string name="merge_works_refused_missing">Uma obra selecionada ou a pasta dela não existe mais</string>
+    <string name="merge_works_refused_name_taken">Outra obra já usa esse nome</string>
+    <string name="merge_works_refused_empty_title">Digite um nome</string>
+    <string name="merge_works_undo">Desfazer última junção</string>
+    <string name="merge_works_undo_confirm">Desfazer a junção de “%1$s”? As obras voltam para as próprias pastas, e o que você leu depois é mantido.</string>
+    <string name="merge_works_undone">Junção desfeita</string>
+    <string name="merge_works_undo_blocked">Não dá para desfazer: alguns arquivos juntados foram movidos ou apagados</string>
+    <string name="merge_works_undo_failed">Não foi possível desfazer a junção: %1$s</string>
 </resources>

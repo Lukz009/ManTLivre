@@ -36,6 +36,8 @@ import eu.kanade.tachiyomi.util.system.workManager
 import kotlinx.coroutines.launch
 import mantlivre.feature.documents.ScanDocumentFoldersOnLaunch
 import mantlivre.feature.documents.rememberDocumentFoldersAction
+import mantlivre.feature.mergeworks.MergeWorksRoute
+import mantlivre.feature.mergeworks.rememberUndoMergeAction
 import mantlivre.feature.openfile.rememberOpenFileAction
 import mihon.core.navigation.CategoryRoute
 import mihon.core.navigation.GlobalSearchRoute
@@ -72,6 +74,7 @@ fun LibraryTab() {
     val snackbarHostState = remember { SnackbarHostState() }
     val onClickOpenFile = rememberOpenFileAction()
     val onClickDocumentFolders = rememberDocumentFoldersAction()
+    val onClickUndoJoin = rememberUndoMergeAction()
     ScanDocumentFoldersOnLaunch()
 
     val onClickRefresh: suspend (Category?) -> Boolean = { category ->
@@ -118,6 +121,12 @@ fun LibraryTab() {
                 },
                 onClickOpenFile = onClickOpenFile,
                 onClickDocumentFolders = onClickDocumentFolders,
+                onClickJoinWorks = {
+                    val selection = state.selection
+                    viewModel.clearSelection()
+                    navigator.push(MergeWorksRoute(selection.toList()))
+                }.takeIf { state.selectedManga.size >= 2 && state.selectedManga.fastAll { it.isLocal() } },
+                onClickUndoJoin = onClickUndoJoin,
                 searchQuery = state.searchQuery,
                 onSearchQueryChange = viewModel::search,
                 // For scroll overlay when no tab

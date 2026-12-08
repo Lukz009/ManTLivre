@@ -108,6 +108,7 @@ import kotlinx.coroutines.launch
 import logcat.LogPriority
 import mantlivre.feature.annotations.annotationsEntries
 import mantlivre.feature.documents.documentFoldersEntries
+import mantlivre.feature.mergeworks.mergeWorksEntries
 import mantlivre.feature.openfile.OpenFileRoute
 import mantlivre.feature.openfile.openFileEntries
 import mihon.app.di.AppGraph
@@ -322,6 +323,7 @@ class MainActivity : BaseActivity() {
                                 openFileEntries()
                                 documentFoldersEntries()
                                 annotationsEntries()
+                                mergeWorksEntries()
                             },
                             modifier = Modifier
                                 .padding(contentPadding)
