@@ -49,6 +49,9 @@ class BackupManga(
     @ProtoNumber(111) var initialized: Boolean = false,
     @ProtoNumber(112) var memo: ByteArray = JsonObjectEmptyBytes,
     @ProtoNumber(113) var nextUpdate: Long = 0,
+    // ManTLivre values start at 1000, clear of upstream numbers (TD-004)
+    @ProtoNumber(1000) var readingStatus: Int? = null,
+    @ProtoNumber(1001) var workFavorite: Boolean = false,
 ) {
     fun getMangaImpl(): Manga {
         return Manga.create().copy(

@@ -9,6 +9,9 @@ import eu.kanade.tachiyomi.data.backup.models.toBackupTracking
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import mantlivre.data.WorkKey
+import mantlivre.data.WorkState
+import mantlivre.data.WorkStateRepository
 import mihon.core.common.extensions.toByteArray
 import mihon.core.common.extensions.toEpochMillisOrZero
 import tachiyomi.domain.category.repository.CategoryRepository
@@ -25,18 +28,24 @@ class MangaBackupCreator(
     private val categoryRepository: CategoryRepository,
     private val historyRepository: HistoryRepository,
     private val trackRepository: TrackRepository,
+    private val workStateRepository: WorkStateRepository,
 ) {
 
     /**
      * Builds the entries a chunk at a time, so only one chunk's chapters are held at once.
      */
     operator fun invoke(mangas: List<Manga>, options: BackupOptions): Flow<BackupManga> = flow {
+        val workStates = workStateRepository.getAll()
         mangas.chunked(CHUNK_SIZE).forEach { chunk ->
-            backupMangas(chunk, options).forEach { emit(it) }
+            backupMangas(chunk, options, workStates).forEach { emit(it) }
         }
     }
 
-    private suspend fun backupMangas(mangas: List<Manga>, options: BackupOptions): List<BackupManga> {
+    private suspend fun backupMangas(
+        mangas: List<Manga>,
+        options: BackupOptions,
+        workStates: Map<WorkKey, WorkState>,
+    ): List<BackupManga> {
         val mangaIds = mangas.map { it.id }
 
         val excludedScanlatorsByMangaId = mangaRepository.getExcludedScanlatorsByMangaIds(mangaIds)
@@ -59,6 +68,11 @@ class MangaBackupCreator(
             val chapters = chaptersByMangaId[manga.id].orEmpty()
 
             mangaObject.excludedScanlators = excludedScanlatorsByMangaId[manga.id].orEmpty()
+
+            workStates[WorkKey(manga.source, manga.url)]?.let { workState ->
+                mangaObject.readingStatus = workState.readingStatus?.id
+                mangaObject.workFavorite = workState.favorite
+            }
 
             if (options.chapters) {
                 mangaObject.chapters = chapters.map { it.toBackupChapter() }

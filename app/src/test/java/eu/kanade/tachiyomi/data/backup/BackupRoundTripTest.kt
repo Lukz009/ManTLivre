@@ -19,6 +19,10 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.protobuf.ProtoBuf
 import kotlinx.serialization.protobuf.ProtoNumber
+import mantlivre.data.ReadingStatus
+import mantlivre.data.WorkKey
+import mantlivre.data.WorkState
+import mantlivre.data.WorkStateRepository
 import okio.Buffer
 import org.junit.jupiter.api.Test
 import tachiyomi.domain.backup.model.RestoredHistory
@@ -120,6 +124,13 @@ class BackupRoundTripTest {
         private = true,
     )
 
+    private val workKey = WorkKey(manga.source, manga.url)
+    private val workState = WorkState(readingStatus = ReadingStatus.PAUSED, favorite = true)
+    private val restoredWorkStates = slot<Map<WorkKey, WorkState>>()
+    private val restoreWorkStateRepository = mockk<WorkStateRepository> {
+        coEvery { putAll(capture(restoredWorkStates)) } returns Unit
+    }
+
     @Test
     fun `library entry survives creating and restoring a backup`() = runTest {
         val restored = roundTrip(BackupOptions())
@@ -135,6 +146,18 @@ class BackupRoundTripTest {
         )
         restored.tracks shouldContainExactly listOf(track.copy(id = -1L, mangaId = -1L))
         restored.excludedScanlators shouldContainExactly listOf("Excluded group")
+        restoredWorkStates.captured shouldBe mapOf(workKey to workState)
+    }
+
+    @Test
+    fun `a backup without reading status leaves stored states alone`() = runTest {
+        val restoreRepository = mockk<RestoreRepository> { coEvery { restoreManga(any(), any()) } returns Unit }
+        val getCategories = mockk<GetCategories> { coEvery { await() } returns emptyList() }
+
+        MangaRestorer(restoreRepository, getCategories, FetchInterval(mockk()), restoreWorkStateRepository)
+            .restore(listOf(BackupManga(source = manga.source, url = manga.url)), emptyList())
+
+        restoredWorkStates.captured shouldBe emptyMap()
     }
 
     @Test
@@ -180,7 +203,7 @@ class BackupRoundTripTest {
         }
         val getCategories = mockk<GetCategories> { coEvery { await() } returns listOf(reading, done) }
 
-        MangaRestorer(restoreRepository, getCategories, FetchInterval(mockk()))
+        MangaRestorer(restoreRepository, getCategories, FetchInterval(mockk()), restoreWorkStateRepository)
             .restore(entries, metadata.backupCategories)
 
         return restoredEntries.captured.single()
@@ -204,17 +227,20 @@ class BackupRoundTripTest {
             trackRepository = mockk<TrackRepository> {
                 coEvery { getTracksByMangaIds(ids) } returns mapOf(manga.id to listOf(track))
             },
+            workStateRepository = mockk<WorkStateRepository> {
+                coEvery { getAll() } returns mapOf(workKey to workState)
+            },
         )
     }
 
     private fun toBackup(category: Category) = BackupCategory(name = category.name, order = category.order)
 
-    /** Stands in for a fork build that adds its own field from the reserved range (1000 and up). */
+    /** Stands in for a newer build that adds a field this one doesn't know, from the fork range (1000 and up). */
     @Serializable
     private data class ExtendedManga(
         @ProtoNumber(1) val source: Long,
         @ProtoNumber(2) val url: String,
         @ProtoNumber(3) val title: String = "",
-        @ProtoNumber(1000) val extension: String = "",
+        @ProtoNumber(1999) val extension: String = "",
     )
 }

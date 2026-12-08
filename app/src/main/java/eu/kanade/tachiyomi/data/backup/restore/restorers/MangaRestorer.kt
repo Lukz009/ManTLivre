@@ -5,6 +5,10 @@ import eu.kanade.tachiyomi.data.backup.models.BackupCategory
 import eu.kanade.tachiyomi.data.backup.models.BackupManga
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import mantlivre.data.ReadingStatus
+import mantlivre.data.WorkKey
+import mantlivre.data.WorkState
+import mantlivre.data.WorkStateRepository
 import tachiyomi.domain.backup.model.RestoredHistory
 import tachiyomi.domain.backup.model.RestoredManga
 import tachiyomi.domain.backup.repository.RestoreRepository
@@ -17,6 +21,7 @@ class MangaRestorer(
     private val restoreRepository: RestoreRepository,
     private val getCategories: GetCategories,
     private val fetchInterval: FetchInterval,
+    private val workStateRepository: WorkStateRepository,
 ) {
 
     private val timeZone = TimeZone.currentSystemDefault()
@@ -59,5 +64,17 @@ class MangaRestorer(
                     ?.let { nextUpdate = it }
             }
         }
+
+        // Backups made without these fields, such as upstream ones, leave what is stored here untouched
+        val workStates = backupMangas
+            .associate { backupManga ->
+                val workState = WorkState(
+                    readingStatus = ReadingStatus.fromId(backupManga.readingStatus),
+                    favorite = backupManga.workFavorite,
+                )
+                WorkKey(backupManga.source, backupManga.url) to workState
+            }
+            .filterValues { !it.isEmpty }
+        workStateRepository.putAll(workStates)
     }
 }
