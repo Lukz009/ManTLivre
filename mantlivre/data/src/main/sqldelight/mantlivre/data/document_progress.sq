@@ -1,0 +1,18 @@
+-- Where a text document was left, as a Readium locator in JSON. Keyed by the file's fingerprint like its work.
+CREATE TABLE document_progress(
+    fingerprint TEXT NOT NULL PRIMARY KEY,
+    locator TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+get:
+SELECT locator
+FROM document_progress
+WHERE fingerprint = :fingerprint;
+
+upsert:
+INSERT INTO document_progress(fingerprint, locator, updated_at)
+VALUES (:fingerprint, :locator, :updatedAt)
+ON CONFLICT(fingerprint) DO UPDATE SET
+    locator = excluded.locator,
+    updated_at = excluded.updated_at;

@@ -1,0 +1,5 @@
+CREATE TABLE document_progress(
+    fingerprint TEXT NOT NULL PRIMARY KEY,
+    locator TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+);
