@@ -19,6 +19,7 @@ import eu.kanade.presentation.components.TabbedDialog
 import eu.kanade.presentation.components.TabbedDialogPaddings
 import eu.kanade.tachiyomi.ui.library.LibrarySettingsViewModel
 import eu.kanade.tachiyomi.util.system.isReleaseBuildType
+import mantlivre.feature.workfilter.WorkFilterItems
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Refresh
 import tachiyomi.core.common.preference.TriState
@@ -151,6 +152,8 @@ private fun ColumnScope.FilterPage(
             }
         }
     }
+
+    WorkFilterItems()
 }
 
 @Composable
