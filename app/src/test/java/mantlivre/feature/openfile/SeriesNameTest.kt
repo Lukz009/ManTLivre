@@ -21,6 +21,32 @@ class SeriesNameTest {
     }
 
     @Test
+    fun `tells volumes from chapters and keeps the number as written`() {
+        parseFileName("Vagabond Vol 20") shouldBe FileNameParts("Vagabond", NumberKind.VOLUME, "20")
+        parseFileName("Vagabond v.20") shouldBe FileNameParts("Vagabond", NumberKind.VOLUME, "20")
+        parseFileName("Vagabond Volume 03") shouldBe FileNameParts("Vagabond", NumberKind.VOLUME, "03")
+        parseFileName("Dorohedoro Tomo 5") shouldBe FileNameParts("Dorohedoro", NumberKind.VOLUME, "5")
+        parseFileName("Vagabond Cap 20") shouldBe FileNameParts("Vagabond", NumberKind.CHAPTER, "20")
+        parseFileName("Vagabond Capítulo 20") shouldBe FileNameParts("Vagabond", NumberKind.CHAPTER, "20")
+        parseFileName("Berserk ch.12.5") shouldBe FileNameParts("Berserk", NumberKind.CHAPTER, "12.5")
+    }
+
+    @Test
+    fun `leaves out the author after the number`() {
+        parseFileName("Vagabond - Vol. 20 - Takehiko Inoue") shouldBe
+            FileNameParts("Vagabond", NumberKind.VOLUME, "20")
+        parseFileName("Vagabond - Capítulo 7 - Takehiko Inoue") shouldBe
+            FileNameParts("Vagabond", NumberKind.CHAPTER, "7")
+    }
+
+    @Test
+    fun `a hash or a bare number could be either`() {
+        parseFileName("Chainsaw Man #98") shouldBe FileNameParts("Chainsaw Man", NumberKind.UNKNOWN, "98")
+        parseFileName("Fullmetal Alchemist 03") shouldBe FileNameParts("Fullmetal Alchemist", NumberKind.UNKNOWN, "03")
+        parseFileName("Mob Psycho 100") shouldBe FileNameParts("Mob Psycho", NumberKind.UNKNOWN, "100")
+    }
+
+    @Test
     fun `skips release group tags`() {
         seriesNameOf("[Scans] Blame! - Vol 02") shouldBe "Blame!"
     }
