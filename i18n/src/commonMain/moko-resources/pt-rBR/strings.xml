@@ -958,6 +958,7 @@
     <string name="document_progress">%1$d%% lido</string>
 
     <!-- ManTLivre: anotações -->
+    <string name="open_file_added_to_work">Adicionado a %1$s</string>
     <string name="history_origin_documents">Documentos</string>
     <string name="history_origin_local">Local</string>
     <string name="history_origin_extensions">Extensões</string>

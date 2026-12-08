@@ -245,3 +245,17 @@ Cada decisão tem: contexto, decisão, consequências e estado (**vigente**, **s
   na preferência `mantlivre_history_filter_origins`.
 - **Consequências:** uma extensão desinstalada continua contando como extensão. A busca por texto e o filtro se
   combinam. Os chips ficam visíveis mesmo quando o filtro esvazia a lista, para poder desfazê-lo.
+
+## TD-013 — Volumes abertos de fora agrupados por série
+
+- **Data:** 2026-12-08 · **Estado:** vigente
+- **Contexto:** cada arquivo aberto virava uma obra local própria, e uma série em vários volumes enchia a biblioteca
+  de entradas repetidas.
+- **Decisão:** `seriesNameOf` corta o nome do arquivo na marca de volume ou capítulo (`Volume 20`, `Vol.`, `v20`,
+  `Tomo`, `Capítulo`, `Cap.`, `Chapter`, `#`, ou um número no fim) e o que vem antes é a série. A cópia vai para a
+  pasta local dessa série, achada sem diferenciar maiúsculas e espaços, ou criada; cada arquivo segue sendo um
+  capítulo, como a fonte local já faz. Sem marca, o arquivo ganha uma obra com o próprio nome, como antes. Um arquivo
+  já copiado do jeito antigo continua na obra antiga, para não duplicar a cópia. Ao entrar numa série que já existe,
+  o app avisa "Adicionado a <série>".
+- **Consequências:** as obras criadas antes disso não são juntadas sozinhas; isso fica para a ação manual "Juntar
+  obras". Nomes fora do padrão podem gerar a série errada, e a mesma ação manual corrige.

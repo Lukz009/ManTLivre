@@ -1140,6 +1140,7 @@
     <string name="document_progress">%1$d%% read</string>
 
     <!-- ManTLivre: annotations -->
+    <string name="open_file_added_to_work">Added to %1$s</string>
     <string name="history_origin_documents">Documents</string>
     <string name="history_origin_local">Local</string>
     <string name="history_origin_extensions">Extensions</string>

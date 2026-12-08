@@ -15,11 +15,13 @@ import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.more.settings.screen.SettingsDataScreen
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
+import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.serialization.Serializable
 import mantlivre.feature.detection.IdentifiedFormat
 import mihon.core.navigation.LocalNavigator
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Folder
+import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
@@ -116,6 +118,7 @@ private fun OpenFileScreen(uri: String) {
     LaunchedEffect(state) {
         val opened = state as? ImportLocalFile.Result.Opened ?: return@LaunchedEffect
         navigator.pop()
+        opened.addedTo?.let { context.toast(context.stringResource(MR.strings.open_file_added_to_work, it)) }
         context.startActivity(ReaderActivity.newIntent(context, opened.mangaId, opened.chapterId))
     }
 }

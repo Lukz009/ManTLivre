@@ -25,8 +25,9 @@ import tachiyomi.source.local.io.Archive
 import tachiyomi.source.local.io.Format
 
 /**
- * Copies a file the user picked, or opened with the app from elsewhere, into the local source as a work of its own,
- * adds it to the library and returns the chapter to read. Picking the same file again reuses the earlier copy.
+ * Copies a file the user picked, or opened with the app from elsewhere, into the local source, adds its work to the
+ * library and returns the chapter to read. Volumes and chapters of one series share a work, found from the file name
+ * by [seriesNameOf]; other files get a work of their own. Picking the same file again reuses the earlier copy.
  */
 @Inject
 class ImportLocalFile(
@@ -56,10 +57,22 @@ class ImportLocalFile(
         val picked = described.withExtension(extension, identified)
 
         val localDirectory = storageManager.getLocalSourceDirectory() ?: return Result.NoStorage
-        val workName = DiskUtil.buildValidFilename(picked.name.substringBeforeLast('.'))
-        val workDirectory = localDirectory.findFile(workName)?.takeIf { it.isDirectory }
-            ?: localDirectory.createDirectory(workName)
-            ?: error("Could not create $workName in the local source")
+        val baseName = picked.name.substringBeforeLast('.')
+        val fileWorkName = DiskUtil.buildValidFilename(baseName)
+        // Files imported before series were grouped have a work named after the whole file; reuse that copy
+        val earlierWork = localDirectory.findFile(fileWorkName)
+            ?.takeIf { it.isDirectory && findCopy(it, picked) != null }
+
+        val seriesName = seriesNameOf(baseName)?.let(DiskUtil::buildValidFilename)
+        val seriesWork = seriesName?.let { name ->
+            localDirectory.listFiles().orEmpty().firstOrNull { it.isDirectory && sameSeries(it.name.orEmpty(), name) }
+        }
+        val workDirectory = earlierWork
+            ?: seriesWork
+            ?: localDirectory.createDirectory(seriesName ?: fileWorkName)
+            ?: error("Could not create ${seriesName ?: fileWorkName} in the local source")
+        val workName = workDirectory.name ?: error("The work folder has no name")
+        val joinedSeries = earlierWork == null && seriesWork != null
 
         val chapterFile = findCopy(workDirectory, picked) ?: copy(uri, picked, workDirectory)
 
@@ -75,7 +88,7 @@ class ImportLocalFile(
         val chapterUrl = "$workName/${chapterFile.name}"
         val chapter = getChapterByUrlAndMangaId.await(chapterUrl, manga.id)
             ?: error("Chapter $chapterUrl not found after importing")
-        return Result.Opened(manga.id, chapter.id)
+        return Result.Opened(manga.id, chapter.id, addedTo = manga.title.takeIf { joinedSeries })
     }
 
     private fun describe(uri: Uri): PickedFile? {
@@ -142,7 +155,8 @@ class ImportLocalFile(
     }
 
     sealed interface Result {
-        data class Opened(val mangaId: Long, val chapterId: Long) : Result
+        /** [addedTo] names the work when the file joined one that already held other volumes. */
+        data class Opened(val mangaId: Long, val chapterId: Long, val addedTo: String? = null) : Result
 
         /** [identified] names the format when it's recognised but not read. */
         data class Unsupported(val identified: IdentifiedFormat = IdentifiedFormat.Unknown) : Result
