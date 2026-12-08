@@ -12,4 +12,6 @@ data class Backup(
     @ProtoNumber(104) var backupPreferences: List<BackupPreference> = emptyList(),
     @ProtoNumber(105) var backupSourcePreferences: List<BackupSourcePreferences> = emptyList(),
     @ProtoNumber(106) var backupExtensionStores: List<BackupExtensionStore> = emptyList(),
+    // ManTLivre values start at 1000, clear of upstream numbers (TD-004)
+    @ProtoNumber(1000) var backupDocuments: List<BackupDocument> = emptyList(),
 )

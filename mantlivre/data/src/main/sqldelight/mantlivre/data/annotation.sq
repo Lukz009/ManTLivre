@@ -113,3 +113,38 @@ ON CONFLICT(fingerprint) DO UPDATE SET
     manga_id = excluded.manga_id,
     chapter_id = excluded.chapter_id,
     updated_at = excluded.updated_at;
+
+-- Deleted annotations too, so a restored backup also deletes them
+getAllForBackup:
+SELECT *
+FROM annotation;
+
+-- Keeps whichever version was changed last, so restoring an older backup never undoes newer edits
+restore:
+INSERT INTO annotation(
+    sync_id, fingerprint, kind, locator, progression, chapter_title, selected_text, note, color, created_at,
+    updated_at, deleted_at
+)
+VALUES (
+    :syncId, :fingerprint, :kind, :locator, :progression, :chapterTitle, :selectedText, :note, :color, :createdAt,
+    :updatedAt, :deletedAt
+)
+ON CONFLICT(sync_id) DO UPDATE SET
+    fingerprint = excluded.fingerprint,
+    kind = excluded.kind,
+    locator = excluded.locator,
+    progression = excluded.progression,
+    chapter_title = excluded.chapter_title,
+    selected_text = excluded.selected_text,
+    note = excluded.note,
+    color = excluded.color,
+    created_at = excluded.created_at,
+    updated_at = excluded.updated_at,
+    deleted_at = excluded.deleted_at
+WHERE excluded.updated_at > annotation.updated_at;
+
+-- A document known here keeps its title and the work it opens from
+restoreDocument:
+INSERT INTO annotated_document(fingerprint, title, author, manga_id, chapter_id, updated_at)
+VALUES (:fingerprint, :title, :author, NULL, NULL, :updatedAt)
+ON CONFLICT(fingerprint) DO NOTHING;

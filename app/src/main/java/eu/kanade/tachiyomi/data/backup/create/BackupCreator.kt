@@ -16,15 +16,18 @@ import eu.kanade.tachiyomi.data.backup.create.creators.PreferenceBackupCreator
 import eu.kanade.tachiyomi.data.backup.create.creators.SourcesBackupCreator
 import eu.kanade.tachiyomi.data.backup.models.Backup
 import eu.kanade.tachiyomi.data.backup.models.BackupCategory
+import eu.kanade.tachiyomi.data.backup.models.BackupDocument
 import eu.kanade.tachiyomi.data.backup.models.BackupExtensionStore
 import eu.kanade.tachiyomi.data.backup.models.BackupManga
 import eu.kanade.tachiyomi.data.backup.models.BackupPreference
 import eu.kanade.tachiyomi.data.backup.models.BackupSource
 import eu.kanade.tachiyomi.data.backup.models.BackupSourcePreferences
+import eu.kanade.tachiyomi.data.backup.models.toBackup
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.serialization.protobuf.ProtoBuf
 import logcat.LogPriority
+import mantlivre.data.DocumentBackupRepository
 import okio.buffer
 import okio.gzip
 import okio.sink
@@ -55,6 +58,7 @@ class BackupCreator(
     private val extensionStoresBackupCreator: ExtensionStoresBackupCreator,
     private val sourcesBackupCreator: SourcesBackupCreator,
     private val backupFileValidator: BackupFileValidator,
+    private val documentBackupRepository: DocumentBackupRepository,
 ) {
     @AssistedFactory
     fun interface Factory {
@@ -108,6 +112,7 @@ class BackupCreator(
                             backupPreferences = backupAppPreferences(options),
                             backupExtensionStores = backupExtensionStores(options),
                             backupSourcePreferences = backupSourcePreferences(options),
+                            backupDocuments = backupDocuments(options),
                         ),
                     )
                     if (writer.isEmpty) {
@@ -141,6 +146,12 @@ class BackupCreator(
         if (!options.libraryEntries) return emptyFlow()
 
         return mangaBackupCreator(mangas, options)
+    }
+
+    private suspend fun backupDocuments(options: BackupOptions): List<BackupDocument> {
+        if (!options.libraryEntries) return emptyList()
+
+        return documentBackupRepository.snapshot().map { it.toBackup() }
     }
 
     private suspend fun backupSources(sourceIds: Set<Long>): List<BackupSource> {

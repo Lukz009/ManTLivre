@@ -193,8 +193,13 @@ Cada decisão tem: contexto, decisão, consequências e estado (**vigente**, **s
     marcador da barra marca a posição do Readium em que se está (cerca de uma página).
   - A exportação (Markdown ou TXT) é uma função pura em `:mantlivre:data` e grava o que os filtros da central
     mostram, num arquivo escolhido pelo usuário (SAF).
-- **Consequências:** as anotações ainda não entram no backup do app, como o progresso de documentos; perder o
-  `mantlivre.db` perde as anotações, e a exportação é por enquanto a única cópia. Anotações valem só para EPUB de
+  - Backup: a posição e as anotações de cada documento vão no campo `backupDocuments` (1000) do `Backup`, fora
+    das obras, porque a chave é o conteúdo do arquivo e um livro que saiu da biblioteca continua com suas
+    anotações. Seguem a opção "Biblioteca" ao criar e ao restaurar. Vão junto título, autor e as anotações
+    excluídas; os ids de obra e capítulo, que são deste aparelho, ficam de fora. Ao restaurar, cada posição e
+    cada anotação fica com a versão alterada por último (`updated_at`), então um backup antigo não desfaz
+    edições nem volta a posição, e uma exclusão se propaga. Um documento já conhecido aqui mantém título e obra.
+- **Consequências:** anotações valem só para EPUB de
   texto; PDF e quadrinhos não têm. Se o Readium mudar a forma do Locator, destaques antigos podem não se
   posicionar; o texto e a nota continuam na central. Os testes de FTS5 rodam no SQLite do JVM (sqlite-jdbc); no
   aparelho vale o SQLite embutido do `androidx.sqlite`, que precisa do teste no aparelho.

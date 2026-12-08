@@ -16,3 +16,16 @@ VALUES (:fingerprint, :locator, :updatedAt)
 ON CONFLICT(fingerprint) DO UPDATE SET
     locator = excluded.locator,
     updated_at = excluded.updated_at;
+
+getAll:
+SELECT *
+FROM document_progress;
+
+-- Keeps whichever position was reached last, so restoring an older backup never moves a book back
+restore:
+INSERT INTO document_progress(fingerprint, locator, updated_at)
+VALUES (:fingerprint, :locator, :updatedAt)
+ON CONFLICT(fingerprint) DO UPDATE SET
+    locator = excluded.locator,
+    updated_at = excluded.updated_at
+WHERE excluded.updated_at > document_progress.updated_at;

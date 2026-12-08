@@ -80,7 +80,7 @@ class AnnotationRepository(
         )
     }
 
-    private fun toAnnotation(row: Annotation_) = DocumentAnnotation(
+    internal fun toAnnotation(row: Annotation_) = DocumentAnnotation(
         syncId = row.sync_id,
         fingerprint = row.fingerprint,
         kind = AnnotationKind.fromId(row.kind),
@@ -92,6 +92,7 @@ class AnnotationRepository(
         color = row.color?.toInt(),
         createdAt = row.created_at,
         updatedAt = row.updated_at,
+        deletedAt = row.deleted_at,
     )
 }
 

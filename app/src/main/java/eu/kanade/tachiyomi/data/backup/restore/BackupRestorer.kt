@@ -8,10 +8,12 @@ import dev.zacsweers.metro.AssistedInject
 import eu.kanade.tachiyomi.data.backup.BackupDecoder
 import eu.kanade.tachiyomi.data.backup.BackupNotifier
 import eu.kanade.tachiyomi.data.backup.models.BackupCategory
+import eu.kanade.tachiyomi.data.backup.models.BackupDocument
 import eu.kanade.tachiyomi.data.backup.models.BackupExtensionStore
 import eu.kanade.tachiyomi.data.backup.models.BackupPreference
 import eu.kanade.tachiyomi.data.backup.models.BackupSource
 import eu.kanade.tachiyomi.data.backup.models.BackupSourcePreferences
+import eu.kanade.tachiyomi.data.backup.models.toSnapshot
 import eu.kanade.tachiyomi.data.backup.restore.restorers.CategoriesRestorer
 import eu.kanade.tachiyomi.data.backup.restore.restorers.ExtensionStoreRestorer
 import eu.kanade.tachiyomi.data.backup.restore.restorers.MangaRestorer
@@ -25,6 +27,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.chunked
 import kotlinx.coroutines.launch
 import logcat.LogPriority
+import mantlivre.data.DocumentBackupRepository
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.source.repository.StubSourceRepository
@@ -54,6 +57,7 @@ class BackupRestorer(
     private val backupDecoder: BackupDecoder,
     private val sourceManager: SourceManager,
     private val stubSourceRepository: StubSourceRepository,
+    private val documentBackupRepository: DocumentBackupRepository,
 ) {
 
     @AssistedFactory
@@ -147,6 +151,9 @@ class BackupRestorer(
             if (options.extensionStores) {
                 restoreExtensionStores(backup.backupExtensionStores)
             }
+            if (options.libraryEntries && backup.backupDocuments.isNotEmpty()) {
+                restoreDocuments(backup.backupDocuments)
+            }
 
             // TODO: optionally trigger online library + tracker update
         }
@@ -216,6 +223,21 @@ class BackupRestorer(
 
                 notifier.showRestoreProgress(chunk.last().title, restoreProgress.load(), restoreAmount, isSync)
             }
+    }
+
+    @IgnorableReturnValue
+    private fun CoroutineScope.restoreDocuments(backupDocuments: List<BackupDocument>) = launch {
+        ensureActive()
+        try {
+            documentBackupRepository.restore(
+                backupDocuments.map { it.toSnapshot() },
+                restoredAt = System.currentTimeMillis(),
+            )
+        } catch (e: Exception) {
+            ensureActive()
+            logcat(LogPriority.ERROR, e)
+            errors.add(Date() to "${context.stringResource(MR.strings.annotations)}: ${e.message}")
+        }
     }
 
     @IgnorableReturnValue

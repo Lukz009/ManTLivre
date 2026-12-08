@@ -5,6 +5,8 @@ import eu.kanade.tachiyomi.data.backup.create.creators.MangaBackupCreator
 import eu.kanade.tachiyomi.data.backup.models.Backup
 import eu.kanade.tachiyomi.data.backup.models.BackupCategory
 import eu.kanade.tachiyomi.data.backup.models.BackupManga
+import eu.kanade.tachiyomi.data.backup.models.toBackup
+import eu.kanade.tachiyomi.data.backup.models.toSnapshot
 import eu.kanade.tachiyomi.data.backup.restore.restorers.MangaRestorer
 import eu.kanade.tachiyomi.source.model.UpdateStrategy
 import io.kotest.matchers.collections.shouldContainExactly
@@ -19,6 +21,9 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.protobuf.ProtoBuf
 import kotlinx.serialization.protobuf.ProtoNumber
+import mantlivre.data.AnnotationKind
+import mantlivre.data.DocumentAnnotation
+import mantlivre.data.DocumentSnapshot
 import mantlivre.data.ReadingStatus
 import mantlivre.data.WorkKey
 import mantlivre.data.WorkState
@@ -184,6 +189,56 @@ class BackupRoundTripTest {
         val stockBytes = parser.encodeToByteArray(BackupManga.serializer(), stock)
         val readBack = parser.decodeFromByteArray(ExtendedManga.serializer(), stockBytes)
         readBack shouldBe extended.copy(extension = "")
+    }
+
+    @Test
+    fun `document positions and annotations survive the backup's encoding`() {
+        val document = DocumentSnapshot(
+            fingerprint = "v1:10:abc",
+            title = "Livro",
+            author = "Autora",
+            locator = "{\"href\":\"c2.xhtml\"}",
+            progressUpdatedAt = 1_700_000_000_000L,
+            annotations = listOf(
+                DocumentAnnotation(
+                    syncId = "0f8a",
+                    fingerprint = "v1:10:abc",
+                    kind = AnnotationKind.HIGHLIGHT,
+                    locator = "{\"href\":\"c1.xhtml\"}",
+                    progression = 0.25,
+                    chapterTitle = "Capítulo 1",
+                    selectedText = "Um trecho",
+                    note = "Uma nota",
+                    color = 0xFFF06292.toInt(),
+                    createdAt = 1L,
+                    updatedAt = 2L,
+                ),
+                DocumentAnnotation(
+                    syncId = "77b1",
+                    fingerprint = "v1:10:abc",
+                    kind = AnnotationKind.BOOKMARK,
+                    locator = "{}",
+                    progression = 0.5,
+                    chapterTitle = null,
+                    selectedText = null,
+                    note = null,
+                    color = null,
+                    createdAt = 3L,
+                    updatedAt = 4L,
+                    deletedAt = 5L,
+                ),
+            ),
+        )
+
+        val bytes = parser.encodeToByteArray(
+            Backup.serializer(),
+            Backup(backupManga = emptyList(), backupDocuments = listOf(document.toBackup())),
+        )
+        val decoded = parser.decodeFromByteArray(Backup.serializer(), bytes)
+
+        decoded.backupDocuments.map { it.toSnapshot() } shouldContainExactly listOf(document)
+        val stock = parser.encodeToByteArray(Backup.serializer(), Backup(backupManga = emptyList()))
+        parser.decodeFromByteArray(Backup.serializer(), stock).backupDocuments shouldBe emptyList()
     }
 
     private suspend fun roundTrip(options: BackupOptions): RestoredManga {

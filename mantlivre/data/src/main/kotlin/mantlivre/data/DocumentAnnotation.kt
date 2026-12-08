@@ -26,6 +26,8 @@ data class DocumentAnnotation(
     val color: Int?,
     val createdAt: Long,
     val updatedAt: Long,
+    /** When it was deleted; only backups carry deleted annotations. */
+    val deletedAt: Long? = null,
 )
 
 /** What a document's annotations are shown and exported under, and where it was last opened from. */
