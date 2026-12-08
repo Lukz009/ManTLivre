@@ -61,6 +61,8 @@ import eu.kanade.tachiyomi.source.getNameForMangaInfo
 import eu.kanade.tachiyomi.ui.manga.ChapterList
 import eu.kanade.tachiyomi.ui.manga.MangaViewModel
 import eu.kanade.tachiyomi.util.system.copyToClipboard
+import mantlivre.feature.readingstate.READING_STATE_ITEM
+import mantlivre.feature.readingstate.ReadingStateRow
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.roundedfilled.PlayArrow
 import tachiyomi.domain.chapter.model.Chapter
@@ -399,6 +401,10 @@ private fun MangaScreenSmallImpl(
                         )
                     }
 
+                    item(key = READING_STATE_ITEM, contentType = READING_STATE_ITEM) {
+                        ReadingStateRow(manga = state.manga, chapters = state.chapters)
+                    }
+
                     item(
                         key = MangaScreenItem.DESCRIPTION_WITH_TAG,
                         contentType = MangaScreenItem.DESCRIPTION_WITH_TAG,
@@ -616,6 +622,7 @@ fun MangaScreenLargeImpl(
                             onEditIntervalClicked = onEditIntervalClicked,
                             onEditCategory = onEditCategoryClicked,
                         )
+                        ReadingStateRow(manga = state.manga, chapters = state.chapters)
                         ExpandableMangaDescription(
                             defaultExpandState = true,
                             description = state.manga.description,

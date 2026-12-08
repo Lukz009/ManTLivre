@@ -1109,4 +1109,15 @@
     <string name="open_file_unsupported">This file type isn't supported. Use PDF, CBZ, CBR, ZIP, RAR, 7Z, TAR or an image EPUB.</string>
     <string name="open_file_no_storage">Choose a storage location before opening files. The file is copied into its local folder.</string>
     <string name="open_file_failed">Couldn't open the file</string>
+
+    <!-- ManTLivre: reading status and favorites -->
+    <string name="reading_status">Reading status</string>
+    <string name="reading_status_automatic">Automatic</string>
+    <string name="reading_status_automatic_value">%s (automatic)</string>
+    <string name="reading_status_not_started">Not started</string>
+    <string name="reading_status_reading">Reading</string>
+    <string name="reading_status_paused">Paused</string>
+    <string name="reading_status_completed">Completed</string>
+    <string name="reading_status_archived">Archived</string>
+    <string name="work_favorite">Favorite</string>
 </resources>

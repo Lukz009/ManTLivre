@@ -927,4 +927,15 @@
     <string name="open_file_unsupported">Este tipo de arquivo não é aceito. Use PDF, CBZ, CBR, ZIP, RAR, 7Z, TAR ou EPUB de imagens.</string>
     <string name="open_file_no_storage">Escolha um local de armazenamento antes de abrir arquivos. O arquivo é copiado para a pasta local dele.</string>
     <string name="open_file_failed">Não foi possível abrir o arquivo</string>
+
+    <!-- ManTLivre: status de leitura e favoritos -->
+    <string name="reading_status">Status de leitura</string>
+    <string name="reading_status_automatic">Automático</string>
+    <string name="reading_status_automatic_value">%s (automático)</string>
+    <string name="reading_status_not_started">Não iniciado</string>
+    <string name="reading_status_reading">Lendo</string>
+    <string name="reading_status_paused">Pausado</string>
+    <string name="reading_status_completed">Concluído</string>
+    <string name="reading_status_archived">Arquivado</string>
+    <string name="work_favorite">Favorito</string>
 </resources>
