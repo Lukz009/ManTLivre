@@ -31,7 +31,8 @@ Troque `check` pela tarefa desejada. Nos exemplos abaixo, `gradlew …` signific
 | `mantlivre/data/src/test/.../ReadingStatusTest.kt` | status automático: nada lido → não iniciado, parte → lendo, tudo → concluído; status escolhido vence |
 | `mantlivre/data/src/test/.../DocumentFileRepositoryTest.kt` | arquivo inalterado reaproveita a impressão digital; arquivo movido fica no lugar novo; ausentes são marcados e desmarcados |
 | `mantlivre/data/src/test/.../DocumentFingerprintTest.kt` | mesmo conteúdo, mesma impressão digital; mudança no início ou no fim gera outra; leituras certas em arquivos pequenos, vazios e grandes |
-| `mantlivre/data/src/test/.../MantlivreDatabaseMigrationTest.kt` | um `mantlivre.db` da versão 1 mantém os status e ganha a tabela de documentos |
+| `mantlivre/data/src/test/.../DocumentProgressRepositoryTest.kt` | posição de leitura de documento gravada e substituída pela mais recente |
+| `mantlivre/data/src/test/.../MantlivreDatabaseMigrationTest.kt` | um `mantlivre.db` da versão 1 mantém os status e ganha as tabelas de documentos e de posição |
 | `app/src/test/java/mantlivre/feature/workfilter/WorkFilterTest.kt` | filtros de status (incluir/excluir, usando o automático) e de favorito |
 
 Do upstream, `BackupStreamTest` cobre a leitura e a escrita do formato em partes.
@@ -45,8 +46,8 @@ Do upstream, `BackupStreamTest` cobre a leitura e a escrita do formato em partes
   SAF, do `PdfRenderer` e da libarchive do Android, e são verificados no aparelho.
 - **Telas.** A linha de status na obra, os filtros no painel da biblioteca e o efeito deles na lista são
   verificados à mão.
-- **Leitores.** O leitor de PDF (`PdfReader`, `PdfPageLoader`) depende do `PdfRenderer` da plataforma e só é
-  verificado no aparelho.
+- **Leitores.** O leitor de PDF (`PdfReader`, `PdfPageLoader`) depende do `PdfRenderer` da plataforma, e o de
+  EPUB (`DocumentReaderActivity`) do Readium e da WebView; os dois só são verificados no aparelho.
 
 ## Teste manual no aparelho
 
@@ -77,9 +78,23 @@ Hoje nenhum aparelho aparece no `adb`, então o APK é instalado à mão.
 **Pastas de documentos** (menu ⋮ da Biblioteca → Pastas de documentos):
 1. adicione uma pasta com PDFs, EPUBs e CBZ/CBR em subpastas: cada arquivo aparece na Biblioteca, na categoria
    "Documentos", com capa e título (EPUB com o título e o autor do livro);
-2. um PDF e um CBZ abrem no leitor; um EPUB de texto mostra o aviso de que o leitor de documentos vem depois;
+2. um PDF e um CBZ abrem no leitor de quadrinhos; um EPUB de texto abre no leitor de documentos;
 3. leia algumas páginas, mova o arquivo para outra subpasta e toque em "Procurar arquivos novos": a obra é a
    mesma, com o progresso;
 4. apague um arquivo e procure de novo: a obra continua, com "Arquivo não encontrado" na tela dela;
 5. remova uma obra da Biblioteca e procure de novo: ela não volta;
 6. feche e abra o app com um arquivo novo na pasta: ele aparece sozinho.
+
+**Leitor de EPUB** (EPUB de texto de uma pasta de documentos):
+1. ao abrir pela tela da obra, o livro aparece paginado, com o texto ajustado à tela; tocar nas bordas vira a página;
+2. um toque no meio mostra a barra com o título, os botões de sumário e de aparência, e a porcentagem lida
+   embaixo; outro toque, ou o voltar, esconde;
+3. sumário: tocar num capítulo vai até ele;
+4. aparência: claro, sépia e escuro mudam as cores na hora; − e + mudam o tamanho do texto; "Rolar em vez de
+   virar páginas" troca para rolagem contínua; tudo continua igual ao abrir outro livro;
+5. feche no meio de um capítulo e abra de novo, pela obra e pelo Histórico: volta ao mesmo ponto;
+6. gire a tela: continua no mesmo ponto;
+7. no Histórico aparece o livro com a hora da leitura; na tela da obra, o capítulo mostra a página;
+8. chegue à última página: o capítulo fica lido e o status automático vira "Concluído";
+9. com o modo anônimo ligado, leia e feche: nem a posição nem o histórico mudam;
+10. um EPUB de imagens e um PDF continuam abrindo no leitor de quadrinhos.

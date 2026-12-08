@@ -947,5 +947,11 @@
     <string name="document_folders_add">Adicionar pasta</string>
     <string name="document_folders_scan">Procurar arquivos novos</string>
     <string name="document_missing">Arquivo não encontrado. Ele pode ter sido apagado, movido para fora das pastas de documentos ou estar num cartão de memória removido.</string>
-    <string name="document_reader_coming">Este livro é principalmente texto. Ele vai abrir no leitor de documentos, que chega numa próxima atualização.</string>
+    <string name="document_open_failed">Não foi possível abrir este livro: %1$s</string>
+    <string name="document_contents">Sumário</string>
+    <string name="document_appearance">Aparência</string>
+    <string name="document_theme_sepia">Sépia</string>
+    <string name="document_text_size">Tamanho do texto</string>
+    <string name="document_scroll">Rolar em vez de virar páginas</string>
+    <string name="document_progress">%1$d%% lido</string>
 </resources>

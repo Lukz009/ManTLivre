@@ -221,6 +221,7 @@ dependencies {
     implementation(projects.presentationWidget)
     implementation(projects.telemetry)
     implementation(projects.mantlivre.data)
+    implementation(projects.mantlivre.documentReader)
 
     // Compose
     implementation(libs.androidx.activity.compose)
@@ -298,7 +299,8 @@ dependencies {
 
     // UI libraries
     implementation(libs.material)
-    implementation(libs.photoView)
+    // readium-navigator ships a byte-identical PhotoView 2.3.0 jar, which supplies it at runtime.
+    compileOnly(libs.photoView)
     implementation(libs.directionalViewPager) {
         exclude(group = "androidx.viewpager", module = "viewpager")
     }

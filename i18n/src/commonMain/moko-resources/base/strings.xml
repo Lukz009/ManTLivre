@@ -1129,5 +1129,11 @@
     <string name="document_folders_add">Add folder</string>
     <string name="document_folders_scan">Look for new files</string>
     <string name="document_missing">File not found. It may have been deleted, moved out of the document folders or be on a removed memory card.</string>
-    <string name="document_reader_coming">This book is mostly text. It will open in the document reader, which arrives in a coming update.</string>
+    <string name="document_open_failed">Couldn't open this book: %1$s</string>
+    <string name="document_contents">Contents</string>
+    <string name="document_appearance">Appearance</string>
+    <string name="document_theme_sepia">Sepia</string>
+    <string name="document_text_size">Text size</string>
+    <string name="document_scroll">Scroll instead of turning pages</string>
+    <string name="document_progress">%1$d%% read</string>
 </resources>

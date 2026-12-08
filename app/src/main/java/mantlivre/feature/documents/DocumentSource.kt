@@ -20,6 +20,7 @@ import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import mantlivre.data.DocumentFile
 import mantlivre.data.DocumentFileRepository
+import mantlivre.feature.documentreader.TextDocumentException
 import mihon.core.archive.epubReader
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
@@ -82,7 +83,7 @@ class DocumentSource(
 
     override suspend fun getPageList(chapter: SChapter): List<Page> = throw UnsupportedOperationException("Unused")
 
-    /** How the comic reader opens the chapter's file. Text books wait for the document reader. */
+    /** How the comic reader opens the chapter's file. Text books go to the document reader instead. */
     suspend fun getFormat(chapter: SChapter): Format = withContext(Dispatchers.IO) {
         val documentFile = documentFileRepository.get(chapter.url)
         val file = documentFile
@@ -93,7 +94,7 @@ class DocumentSource(
 
         val format = Format.valueOf(file)
         if (format is Format.Epub && format.file.epubReader(context).use { EpubBook(it).isText() }) {
-            error(context.stringResource(MR.strings.document_reader_coming))
+            throw TextDocumentException()
         }
         format
     }

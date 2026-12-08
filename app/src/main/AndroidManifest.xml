@@ -181,6 +181,10 @@
         </activity>
 
         <activity
+            android:name="mantlivre.feature.documentreader.DocumentReaderActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".ui.security.UnlockActivity"
             android:exported="false"
             android:theme="@style/Theme.Tachiyomi" />

@@ -93,8 +93,8 @@ Cada decisão tem: contexto, decisão, consequências e estado (**vigente**, **s
     biblioteca, não é adicionada de novo.
   - Arquivo que a varredura não encontra fica marcado como ausente: a obra continua na biblioteca, com aviso na
     tela da obra e erro claro ao abrir, e volta ao normal quando o arquivo reaparece, em qualquer pasta.
-  - Até o motor de documentos (fase 3), PDF, EPUB de imagens e arquivos de quadrinhos abrem no leitor de
-    quadrinhos. Um EPUB com página de mais de 300 caracteres de texto é tratado como livro e mostra aviso.
+  - PDF, EPUB de imagens e arquivos de quadrinhos abrem no leitor de quadrinhos. Um EPUB com página de mais de
+    300 caracteres de texto é tratado como livro e abre no leitor de documentos (TD-007).
   - Título, autor e descrição vêm do pacote do EPUB; nos outros formatos, do nome do arquivo. A capa fica em
     `filesDir/document_covers`, porque as pastas podem ser só de leitura.
 - **Consequências:** mover ou renomear um arquivo preserva progresso, status e histórico. Editar o início ou o
@@ -102,3 +102,37 @@ Cada decisão tem: contexto, decisão, consequências e estado (**vigente**, **s
   viram uma obra só. A fonte e a varredura moram no módulo `app` (`mantlivre.feature.documents`), porque usam
   interactors que só existem nele; um módulo próprio fica para quando houver código para compartilhar. Baixar
   capítulos não se aplica a documentos e falha se for tentado.
+
+## TD-007 — Leitor de EPUB de texto com o Readium
+
+- **Data:** 2026-12-08 · **Estado:** vigente desde a fase 3
+- **Contexto:** livros de texto precisam de refluxo, temas, tamanho de letra e posição no texto, que o leitor de
+  quadrinhos não tem. Escrever um motor de EPUB do zero levaria meses.
+- **Decisão:**
+  - O motor de documentos usa o Readium Kotlin Toolkit 3.4.0 (BSD-3-Clause): `readium-shared`,
+    `readium-streamer` e `readium-navigator`, declarados no módulo `:mantlivre:document-reader` com a versão
+    fixa no próprio arquivo de build, sem tocar em `gradle/`. Ficam de fora o módulo LCP (DRM) e o adaptador de
+    PDF, que não é mantido; PDF continua no leitor de quadrinhos (TD-005). Só EPUB por enquanto.
+  - O Readium só recebe URIs `content://` das pastas de documentos; o leitor não busca nada na rede. Links
+    externos do livro abrem no navegador só quando o usuário toca neles.
+  - O `readium-navigator` embute uma cópia do PhotoView 2.3.0 idêntica byte a byte à que o leitor de quadrinhos
+    usa. Para não haver classes duplicadas, o app declara o PhotoView como `compileOnly` e usa a cópia do
+    Readium em tempo de execução.
+  - Abrir: `DocumentSource.getFormat` lança `TextDocumentException` para EPUB de texto; o `ReaderActivity` a
+    reconhece no erro de carregamento e passa para o `DocumentReaderActivity`. Assim toda entrada que abre um
+    capítulo (tela da obra, histórico, "Continuar", atualizações) chega ao motor certo, e esse desvio é o único
+    ponto em que o leitor de quadrinhos conhece o de documentos.
+  - Posição: o `Locator` do Readium em JSON, na tabela `document_progress` do `mantlivre.db` (migração 2),
+    chaveado pela impressão digital do arquivo. O capítulo do Mihon recebe a posição como página
+    (`last_page_read`) e fica lido na última página do último recurso (ou no fim dele, no modo rolagem). O
+    histórico recebe o tempo de leitura. Nada disso é gravado no modo anônimo.
+  - Aparência (tema claro, sépia ou escuro; tamanho do texto; rolagem) fica numa preferência global com o JSON
+    do próprio Readium. Até o usuário escolher um tema, o livro segue o modo claro ou escuro do app.
+- **Consequências:** os três AARs do Readium somam 3,0 MB e trazem o Media3 (ExoPlayer), que o leitor de EPUB não
+  usa. Entre dois builds de depuração arm64 comparáveis o APK passou de 61,6 MB para 65,8 MB (+4,2 MB, sem R8);
+  o tamanho do APK de depuração varia vários MB conforme o empacotamento dos `.dex`, e o de release não foi
+  medido. As APIs de
+  preferências e de toque do Readium são experimentais (opt-in nos arquivos do leitor), então atualizar o
+  Readium exige revisar o leitor. O navegador de EPUB do Readium usa WebView: o desempenho depende da WebView do aparelho.
+  Uma obra de documento em leitura continua "Não iniciado (automático)" até ser concluída, porque o status
+  automático conta capítulos lidos e o documento tem um só; o usuário pode escolher o status à mão.

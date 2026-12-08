@@ -120,6 +120,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import logcat.LogPriority
+import mantlivre.feature.documentreader.DocumentReaderActivity
+import mantlivre.feature.documentreader.TextDocumentException
 import mihon.app.di.AppGraph
 import mihon.core.metro.metroGraph
 import tachiyomi.core.common.Constants
@@ -839,6 +841,11 @@ class ReaderActivity : BaseActivity() {
      * this case the activity is closed and a toast is shown to the user.
      */
     private fun setInitialChapterError(error: Throwable) {
+        if (error is TextDocumentException) {
+            startActivity(DocumentReaderActivity.newIntent(this, viewModel.mangaId, intent.getLongExtra("chapter", -1)))
+            finish()
+            return
+        }
         logcat(LogPriority.ERROR, error)
         finish()
         toast(error.message)
