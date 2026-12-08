@@ -1,0 +1,69 @@
+-- ManTLivre "Join works": moving chapter rows between local works keeps their ids, so their read state, stars and
+-- history stay with them.
+
+getWork:
+SELECT id, source_id, remote_url, remote_title, remote_author, remote_description, remote_cover, user_favorite_at
+FROM manga
+WHERE id = :id;
+
+getWorkIdByUrl:
+SELECT id
+FROM manga
+WHERE source_id = :sourceId AND remote_url = :url;
+
+getChapters:
+SELECT id, remote_url, user_read, user_bookmark, user_last_page_read
+FROM chapter
+WHERE manga_id = :mangaId;
+
+getChapter:
+SELECT id, manga_id, remote_url, user_read, user_bookmark, user_last_page_read
+FROM chapter
+WHERE id = :id;
+
+getCategoryIds:
+SELECT category_id
+FROM manga_category
+WHERE manga_id = :mangaId;
+
+getHistory:
+SELECT manga_id, read_at, read_duration
+FROM history
+WHERE chapter_id = :chapterId;
+
+moveChapter:
+UPDATE chapter
+SET manga_id = :mangaId, remote_url = :url
+WHERE id = :id;
+
+moveHistory:
+UPDATE history
+SET manga_id = :mangaId
+WHERE chapter_id = :chapterId;
+
+setChapterProgress:
+UPDATE chapter
+SET user_read = :read, user_bookmark = :bookmark, user_last_page_read = :lastPageRead
+WHERE id = :id;
+
+putHistory:
+INSERT INTO history(manga_id, chapter_id, read_at, read_duration)
+VALUES (:mangaId, :chapterId, :readAt, :readDuration)
+ON CONFLICT(chapter_id) DO UPDATE SET
+    manga_id = excluded.manga_id,
+    read_at = excluded.read_at,
+    read_duration = excluded.read_duration;
+
+deleteHistory:
+DELETE FROM history
+WHERE chapter_id = :chapterId;
+
+setWork:
+UPDATE manga
+SET remote_url = :url,
+    remote_title = :title,
+    remote_author = :author,
+    remote_description = :description,
+    remote_cover = :cover,
+    user_favorite_at = :favoriteAt
+WHERE id = :id;

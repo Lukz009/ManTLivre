@@ -1,0 +1,32 @@
+-- One row per "Join works": the record (JSON written by the app) lists every file moved and every chapter moved, with
+-- what each work had before, so a merge interrupted halfway can be rolled back or finished on the next launch, and
+-- the last one undone.
+CREATE TABLE work_merge(
+    id INTEGER NOT NULL PRIMARY KEY,
+    state INTEGER NOT NULL,
+    record TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+insert:
+INSERT INTO work_merge(state, record, created_at, updated_at)
+VALUES (:state, :record, :createdAt, :createdAt)
+RETURNING id;
+
+update:
+UPDATE work_merge
+SET state = :state, record = :record, updated_at = :updatedAt
+WHERE id = :id;
+
+getInStates:
+SELECT *
+FROM work_merge
+WHERE state IN :states
+ORDER BY id;
+
+getLatest:
+SELECT *
+FROM work_merge
+ORDER BY id DESC
+LIMIT 1;

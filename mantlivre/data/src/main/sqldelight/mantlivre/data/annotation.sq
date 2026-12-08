@@ -148,3 +148,14 @@ restoreDocument:
 INSERT INTO annotated_document(fingerprint, title, author, manga_id, chapter_id, updated_at)
 VALUES (:fingerprint, :title, :author, NULL, NULL, :updatedAt)
 ON CONFLICT(fingerprint) DO NOTHING;
+
+-- Every annotation under a fingerprint, deleted ones too, so moving a work's page notes also moves their tombstones
+getAllForFingerprint:
+SELECT *
+FROM annotation
+WHERE fingerprint = :fingerprint;
+
+relocate:
+UPDATE annotation
+SET fingerprint = :fingerprint, locator = :locator, updated_at = :updatedAt
+WHERE sync_id = :syncId;
