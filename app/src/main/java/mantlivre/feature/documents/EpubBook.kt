@@ -7,7 +7,7 @@ import java.io.InputStream
 import java.net.URLDecoder
 
 /** Reads what the library shows about an EPUB from its package document. */
-internal class EpubBook(private val epub: EpubReader) {
+class EpubBook(private val epub: EpubReader) {
 
     private val packageHref = epub.getPackageHref()
     private val packageDocument: Document = epub.getPackageDocument(packageHref)

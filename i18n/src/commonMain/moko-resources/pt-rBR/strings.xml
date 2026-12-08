@@ -924,7 +924,7 @@
 
     <!-- ManTLivre: abrir um arquivo do aparelho -->
     <string name="action_open_file">Abrir arquivo</string>
-    <string name="open_file_unsupported">Este tipo de arquivo não é aceito. Use PDF, CBZ, CBR, ZIP, RAR, 7Z, TAR ou EPUB de imagens.</string>
+    <string name="open_file_unsupported">Este tipo de arquivo não é aceito. Use PDF, CBZ, CBR, ZIP, RAR, 7Z, TAR ou EPUB.</string>
     <string name="open_file_no_storage">Escolha um local de armazenamento antes de abrir arquivos. O arquivo é copiado para a pasta local dele.</string>
     <string name="open_file_failed">Não foi possível abrir o arquivo</string>
 

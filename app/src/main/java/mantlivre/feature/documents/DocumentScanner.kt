@@ -1,7 +1,6 @@
 package mantlivre.feature.documents
 
 import android.content.Context
-import android.os.ParcelFileDescriptor
 import androidx.core.net.toUri
 import com.hippo.unifile.UniFile
 import dev.zacsweers.metro.AppScope
@@ -21,7 +20,6 @@ import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import mantlivre.data.DocumentFile
 import mantlivre.data.DocumentFileRepository
-import mantlivre.data.DocumentFingerprint
 import mihon.core.metro.AppCoroutineScope
 import mihon.domain.source.interactor.UpdateMangaFromRemote
 import tachiyomi.core.common.i18n.stringResource
@@ -34,7 +32,6 @@ import tachiyomi.domain.manga.interactor.NetworkToLocalManga
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.i18n.MR
 import tachiyomi.source.local.io.Format
-import java.nio.ByteBuffer
 import kotlin.time.Clock
 
 /**
@@ -116,27 +113,12 @@ class DocumentScanner(
             val size = file.length()
             val lastModified = file.lastModified()
             val fingerprint = documentFileRepository.getUnchanged(uri, size, lastModified)?.fingerprint
-                ?: fingerprintOf(file, size)
+                ?: context.documentFingerprintOf(file.uri, size)
             val documentFile = DocumentFile(fingerprint, uri, file.name.orEmpty(), size, lastModified)
             documentFileRepository.recordSeen(documentFile, scanStart)
             addIfNew(documentFile)
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e) { "Error scanning ${file.uri}" }
-        }
-    }
-
-    private fun fingerprintOf(file: UniFile, size: Long): String {
-        val descriptor = context.contentResolver.openFileDescriptor(file.uri, "r") ?: error("Can't open ${file.uri}")
-        return ParcelFileDescriptor.AutoCloseInputStream(descriptor).channel.use { channel ->
-            DocumentFingerprint.of(size) { offset, length ->
-                val buffer = ByteBuffer.allocate(length)
-                channel.position(offset)
-                var endReached = false
-                while (buffer.hasRemaining() && !endReached) {
-                    endReached = channel.read(buffer) < 0
-                }
-                buffer.array()
-            }
         }
     }
 

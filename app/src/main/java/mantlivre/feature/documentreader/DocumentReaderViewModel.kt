@@ -17,6 +17,7 @@ import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
+import eu.kanade.domain.chapter.model.toSChapter
 import eu.kanade.domain.source.interactor.GetIncognitoState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -31,6 +32,8 @@ import logcat.LogPriority
 import mantlivre.data.DocumentFileRepository
 import mantlivre.data.DocumentProgressRepository
 import mantlivre.documentreader.EpubOpener
+import mantlivre.feature.documents.DocumentSource
+import mantlivre.feature.documents.documentFingerprintOf
 import mihon.core.metro.AppCoroutineScope
 import org.json.JSONObject
 import org.readium.r2.navigator.epub.EpubPreferences
@@ -47,7 +50,10 @@ import tachiyomi.domain.chapter.model.ChapterUpdate
 import tachiyomi.domain.history.interactor.UpsertHistory
 import tachiyomi.domain.history.model.HistoryUpdate
 import tachiyomi.domain.manga.interactor.GetManga
+import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.i18n.MR
+import tachiyomi.source.local.LocalSource
+import tachiyomi.source.local.io.Format
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -65,6 +71,7 @@ class DocumentReaderViewModel(
     private val getIncognitoState: GetIncognitoState,
     private val updateChapter: UpdateChapter,
     private val upsertHistory: UpsertHistory,
+    private val sourceManager: SourceManager,
     private val documentFileRepository: DocumentFileRepository,
     private val documentProgressRepository: DocumentProgressRepository,
     private val documentReaderPreferences: DocumentReaderPreferences,
@@ -130,12 +137,25 @@ class DocumentReaderViewModel(
         try {
             val manga = getManga.await(mangaId) ?: error("Requested manga of id $mangaId not found")
             val chapter = getChapter.await(chapterId) ?: error("Requested chapter of id $chapterId not found")
-            val file = documentFileRepository.get(chapter.url)
-                ?.takeIf { !it.missing }
-                ?: error(context.stringResource(MR.strings.document_missing))
+            val (uri, fingerprint) = when (val source = sourceManager.get(manga.source)) {
+                is DocumentSource -> {
+                    val file = documentFileRepository.get(chapter.url)
+                        ?.takeIf { !it.missing }
+                        ?: error(context.stringResource(MR.strings.document_missing))
+                    file.uri.toUri() to file.fingerprint
+                }
+                // Keyed by content too, so the position follows the book if it later moves to a document folder
+                is LocalSource -> {
+                    val format = source.getFormat(chapter.toSChapter()) as? Format.Epub
+                        ?: error("Chapter ${chapter.url} is not an EPUB")
+                    val file = format.file
+                    file.uri to context.documentFingerprintOf(file.uri, file.length())
+                }
+                else -> error("Source ${manga.source} has no document files")
+            }
 
-            val publication = EpubOpener(context).open(file.uri.toUri())
-            val savedLocator = documentProgressRepository.get(file.fingerprint)
+            val publication = EpubOpener(context).open(uri)
+            val savedLocator = documentProgressRepository.get(fingerprint)
                 ?.let { Locator.fromJSON(JSONObject(it)) }
 
             locator = savedLocator
@@ -143,7 +163,7 @@ class DocumentReaderViewModel(
                 Book(
                     title = manga.title,
                     chapterId = chapter.id,
-                    fingerprint = file.fingerprint,
+                    fingerprint = fingerprint,
                     publication = publication,
                     initialLocator = savedLocator,
                     incognito = getIncognitoState.await(manga.source),

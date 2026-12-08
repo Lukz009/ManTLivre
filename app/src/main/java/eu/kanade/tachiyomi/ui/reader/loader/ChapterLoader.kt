@@ -10,6 +10,7 @@ import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import mantlivre.feature.documentreader.requireComic
 import mantlivre.feature.documents.DocumentSource
 import mihon.core.archive.archiveReader
 import mihon.core.archive.epubReader
@@ -103,8 +104,10 @@ class ChapterLoader(
                 downloadManager,
                 downloadProvider,
             )
-            source is LocalSource -> pageLoaderOf(source.getFormat(chapter.chapter.toSChapter()))
-            source is DocumentSource -> pageLoaderOf(source.getFormat(chapter.chapter.toSChapter()))
+            source is LocalSource -> pageLoaderOf(source.getFormat(chapter.chapter.toSChapter()).requireComic(context))
+            source is DocumentSource -> pageLoaderOf(
+                source.getFormat(chapter.chapter.toSChapter()).requireComic(context),
+            )
             source is HttpSource -> HttpPageLoader(chapter, source, chapterCache, appScope, canLoadAhead) {
                 isBeingRead(chapter)
             }

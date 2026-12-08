@@ -118,12 +118,13 @@ Cada decisão tem: contexto, decisão, consequências e estado (**vigente**, **s
   - O `readium-navigator` embute uma cópia do PhotoView 2.3.0 idêntica byte a byte à que o leitor de quadrinhos
     usa. Para não haver classes duplicadas, o app declara o PhotoView como `compileOnly` e usa a cópia do
     Readium em tempo de execução.
-  - Abrir: `DocumentSource.getFormat` lança `TextDocumentException` para EPUB de texto; o `ReaderActivity` a
-    reconhece no erro de carregamento e passa para o `DocumentReaderActivity`. Assim toda entrada que abre um
+  - Abrir: o `ChapterLoader` lança `TextDocumentException` para EPUB de texto, venha ele das pastas de
+    documentos ou da fonte Local (pasta `local/` e "Abrir arquivo"); o `ReaderActivity` a reconhece no erro de
+    carregamento e passa para o `DocumentReaderActivity`. Assim toda entrada que abre um
     capítulo (tela da obra, histórico, "Continuar", atualizações) chega ao motor certo, e esse desvio é o único
     ponto em que o leitor de quadrinhos conhece o de documentos.
   - Posição: o `Locator` do Readium em JSON, na tabela `document_progress` do `mantlivre.db` (migração 2),
-    chaveado pela impressão digital do arquivo. O capítulo do Mihon recebe a posição como página
+    chaveado pela impressão digital do arquivo (calculada ao abrir, para os da fonte Local). O capítulo do Mihon recebe a posição como página
     (`last_page_read`) e fica lido na última página do último recurso (ou no fim dele, no modo rolagem). O
     histórico recebe o tempo de leitura. Nada disso é gravado no modo anônimo.
   - Aparência (tema claro, sépia ou escuro; tamanho do texto; rolagem) fica numa preferência global com o JSON

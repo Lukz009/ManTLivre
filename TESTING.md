@@ -97,4 +97,6 @@ Hoje nenhum aparelho aparece no `adb`, então o APK é instalado à mão.
 7. no Histórico aparece o livro com a hora da leitura; na tela da obra, o capítulo mostra a página;
 8. chegue à última página: o capítulo fica lido e o status automático vira "Concluído";
 9. com o modo anônimo ligado, leia e feche: nem a posição nem o histórico mudam;
-10. um EPUB de imagens e um PDF continuam abrindo no leitor de quadrinhos.
+10. um EPUB de imagens e um PDF continuam abrindo no leitor de quadrinhos;
+11. um EPUB de texto aberto por "Abrir arquivo", ou posto em `local/`, também abre no leitor de documentos e
+    guarda a posição.
