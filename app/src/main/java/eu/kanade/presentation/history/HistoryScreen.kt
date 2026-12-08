@@ -1,6 +1,10 @@
 package eu.kanade.presentation.history
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.SnackbarHost
@@ -10,9 +14,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.unit.dp
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
@@ -24,6 +30,8 @@ import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.presentation.util.rememberIs24HourSystem
 import eu.kanade.tachiyomi.ui.history.HistoryViewModel
 import kotlinx.datetime.LocalDate
+import mantlivre.feature.historyfilter.HistoryOrigin
+import mantlivre.feature.historyfilter.HistoryOriginChips
 import mihon.app.di.appGraph
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.DeleteSweep
@@ -46,6 +54,7 @@ fun HistoryScreen(
     onClickResume: (mangaId: Long, chapterId: Long) -> Unit,
     onClickFavorite: (mangaId: Long) -> Unit,
     onDialogChange: (HistoryViewModel.Dialog?) -> Unit,
+    onToggleOrigin: (HistoryOrigin) -> Unit,
 ) {
     Scaffold(
         topBar = { scrollBehavior ->
@@ -70,31 +79,62 @@ fun HistoryScreen(
             )
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-    ) { contentPadding ->
-        state.list.let {
-            if (it == null) {
-                LoadingScreen(Modifier.padding(contentPadding))
-            } else if (it.isEmpty()) {
-                val msg = if (!state.searchQuery.isNullOrEmpty()) {
-                    MR.strings.no_results_found
-                } else {
-                    MR.strings.information_no_recent_manga
-                }
-                EmptyScreen(
-                    stringRes = msg,
-                    modifier = Modifier.padding(contentPadding),
-                )
-            } else {
-                HistoryScreenContent(
-                    history = it,
-                    contentPadding = contentPadding,
-                    onClickCover = { history -> onClickCover(history.mangaId) },
-                    onClickResume = { history -> onClickResume(history.mangaId, history.chapterId) },
-                    onClickDelete = { item -> onDialogChange(HistoryViewModel.Dialog.Delete(item)) },
-                    onClickFavorite = { history -> onClickFavorite(history.mangaId) },
-                )
-            }
+    ) { scaffoldPadding ->
+        val layoutDirection = LocalLayoutDirection.current
+        Column(Modifier.padding(top = scaffoldPadding.calculateTopPadding())) {
+            HistoryOriginChips(
+                selected = state.origins,
+                onToggle = onToggleOrigin,
+                modifier = Modifier.padding(vertical = 8.dp),
+            )
+            val contentPadding = PaddingValues(
+                start = scaffoldPadding.calculateStartPadding(layoutDirection),
+                end = scaffoldPadding.calculateEndPadding(layoutDirection),
+                bottom = scaffoldPadding.calculateBottomPadding(),
+            )
+            HistoryScreenBody(
+                state = state,
+                contentPadding = contentPadding,
+                onClickCover = onClickCover,
+                onClickResume = onClickResume,
+                onClickFavorite = onClickFavorite,
+                onDialogChange = onDialogChange,
+            )
         }
+    }
+}
+
+@Composable
+private fun HistoryScreenBody(
+    state: HistoryViewModel.State,
+    contentPadding: PaddingValues,
+    onClickCover: (mangaId: Long) -> Unit,
+    onClickResume: (mangaId: Long, chapterId: Long) -> Unit,
+    onClickFavorite: (mangaId: Long) -> Unit,
+    onDialogChange: (HistoryViewModel.Dialog?) -> Unit,
+) {
+    val list = state.list
+    when {
+        list == null -> LoadingScreen(Modifier.fillMaxSize().padding(contentPadding))
+        list.isEmpty() -> {
+            val msg = when {
+                !state.searchQuery.isNullOrEmpty() -> MR.strings.no_results_found
+                state.origins.isNotEmpty() -> MR.strings.history_origin_empty
+                else -> MR.strings.information_no_recent_manga
+            }
+            EmptyScreen(
+                stringRes = msg,
+                modifier = Modifier.fillMaxSize().padding(contentPadding),
+            )
+        }
+        else -> HistoryScreenContent(
+            history = list,
+            contentPadding = contentPadding,
+            onClickCover = { history -> onClickCover(history.mangaId) },
+            onClickResume = { history -> onClickResume(history.mangaId, history.chapterId) },
+            onClickDelete = { item -> onDialogChange(HistoryViewModel.Dialog.Delete(item)) },
+            onClickFavorite = { history -> onClickFavorite(history.mangaId) },
+        )
     }
 }
 
@@ -179,6 +219,7 @@ internal fun HistoryScreenPreviews(
             onClickResume = { _, _ -> run {} },
             onDialogChange = {},
             onClickFavorite = {},
+            onToggleOrigin = {},
         )
     }
 }

@@ -233,3 +233,15 @@ Cada decisão tem: contexto, decisão, consequências e estado (**vigente**, **s
 - **Consequências:** o primeiro início faz uma requisição ao GitHub. Num aparelho novo, restaurar um backup não
   leva a marca, então a loja é adicionada uma vez lá também. Se o app um dia for distribuído, trazer uma loja de
   terceiros pré-configurada precisa ser reavaliado (conteúdo e marcas das fontes).
+
+## TD-012 — Filtro de origem no Histórico
+
+- **Data:** 2026-12-08 · **Estado:** vigente
+- **Contexto:** o Histórico mistura documentos, arquivos locais e obras de extensões; o usuário pediu filtros para
+  separá-los.
+- **Decisão:** a origem vem só do `sourceId` da capa já presente em `HistoryWithRelations`: `DocumentSource.ID` é
+  documento, `LocalSource.ID` é local e qualquer outro id é extensão. O filtro roda no `HistoryViewModel`, depois da
+  consulta e antes dos cabeçalhos de data, sem alterar o SQL do upstream. A seleção (vários chips, nenhum = todos) fica
+  na preferência `mantlivre_history_filter_origins`.
+- **Consequências:** uma extensão desinstalada continua contando como extensão. A busca por texto e o filtro se
+  combinam. Os chips ficam visíveis mesmo quando o filtro esvazia a lista, para poder desfazê-lo.

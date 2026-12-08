@@ -33,6 +33,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import logcat.LogPriority
+import mantlivre.feature.historyfilter.HistoryFilterPreferences
+import mantlivre.feature.historyfilter.HistoryOrigin
+import mantlivre.feature.historyfilter.filterByOrigin
 import mihon.core.metro.AppCoroutineScope
 import tachiyomi.core.common.preference.CheckboxState
 import tachiyomi.core.common.preference.mapAsCheckboxState
@@ -70,6 +73,7 @@ class HistoryViewModel(
     private val setMangaCategories: SetMangaCategories,
     private val updateManga: UpdateManga,
     private val sourceManager: SourceManager,
+    private val historyFilterPreferences: HistoryFilterPreferences,
 ) : ViewModel() {
 
     private val subscriberGate = SubscriberGate()
@@ -85,13 +89,15 @@ class HistoryViewModel(
 
     private val history = searchQuery
         .flatMapLatest { query ->
-            getHistory.subscribe(query ?: "")
+            val entries = getHistory.subscribe(query ?: "")
                 .distinctUntilChanged()
                 .catch { error ->
                     logcat(LogPriority.ERROR, error)
                     _events.send(Event.InternalError)
                 }
-                .map { it.toHistoryUiModels() }
+            combine(entries, historyFilterPreferences.origins.changes()) { list, origins ->
+                list.filterByOrigin(origins).toHistoryUiModels()
+            }
                 .flowOn(Dispatchers.Default)
         }
         .stateIn(viewModelScope + subscriberGate, SharingStarted.Eagerly, emptyList())
@@ -100,8 +106,9 @@ class HistoryViewModel(
         searchQuery,
         history,
         dialog,
-    ) { searchQuery, history, dialog ->
-        State(searchQuery = searchQuery, list = history, dialog = dialog)
+        historyFilterPreferences.origins.changes(),
+    ) { searchQuery, history, dialog, origins ->
+        State(searchQuery = searchQuery, list = history, dialog = dialog, origins = origins)
     }
         .stateIn(viewModelScope + subscriberGate, subscriberGate.whileSubscribed(5.seconds), State())
 
@@ -155,6 +162,11 @@ class HistoryViewModel(
 
     fun updateSearchQuery(query: String?) {
         searchQuery.update { query }
+    }
+
+    fun toggleOrigin(origin: HistoryOrigin) {
+        val origins = historyFilterPreferences.origins
+        origins.set(if (origin in origins.get()) origins.get() - origin else origins.get() + origin)
     }
 
     fun setDialog(dialog: Dialog?) {
@@ -262,6 +274,7 @@ class HistoryViewModel(
         val searchQuery: String? = null,
         val list: List<HistoryUiModel>? = null,
         val dialog: Dialog? = null,
+        val origins: Set<HistoryOrigin> = emptySet(),
     )
 
     sealed interface Dialog {

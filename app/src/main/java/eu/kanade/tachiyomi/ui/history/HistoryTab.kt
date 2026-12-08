@@ -44,6 +44,7 @@ fun HistoryTab() {
         onClickResume = viewModel::getNextChapterForManga,
         onDialogChange = viewModel::setDialog,
         onClickFavorite = viewModel::addFavorite,
+        onToggleOrigin = viewModel::toggleOrigin,
     )
 
     val onDismissRequest = { viewModel.setDialog(null) }

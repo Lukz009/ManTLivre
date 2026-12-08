@@ -958,6 +958,10 @@
     <string name="document_progress">%1$d%% lido</string>
 
     <!-- ManTLivre: anotações -->
+    <string name="history_origin_documents">Documentos</string>
+    <string name="history_origin_local">Local</string>
+    <string name="history_origin_extensions">Extensões</string>
+    <string name="history_origin_empty">Nada lido nessas origens</string>
     <string name="annotations">Anotações</string>
     <string name="annotation_bookmark">Marcador</string>
     <string name="annotation_note">Nota</string>

@@ -1140,6 +1140,10 @@
     <string name="document_progress">%1$d%% read</string>
 
     <!-- ManTLivre: annotations -->
+    <string name="history_origin_documents">Documents</string>
+    <string name="history_origin_local">Local</string>
+    <string name="history_origin_extensions">Extensions</string>
+    <string name="history_origin_empty">Nothing read from these origins</string>
     <string name="annotations">Annotations</string>
     <string name="annotation_bookmark">Bookmark</string>
     <string name="annotation_note">Note</string>
