@@ -218,3 +218,18 @@ Cada decisão tem: contexto, decisão, consequências e estado (**vigente**, **s
 - **Consequências:** quando o upstream remover a API antiga das extensões, esta reversão conflita na sincronização
   e precisa ser revista; se a API sumir sem conflito, extensões 1.4 podem falhar ao carregar, o que o app já trata
   como "não carregada". Extensões de anime (Aniyomi) continuam incompatíveis: o app só lê mangá.
+
+## TD-011 — Loja de extensões da Keiyoushi adicionada uma vez
+
+- **Data:** 2026-12-08 · **Estado:** vigente
+- **Contexto:** o Mihon não traz nenhuma loja de extensões; o usuário pediu a da Keiyoushi já presente, podendo
+  removê-la. O projeto é pessoal e não é distribuído.
+- **Decisão:** a migração `DefaultExtensionStoreMigration` (sempre executada) adiciona
+  `https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.min.json` pelo mesmo caminho de "Adicionar loja";
+  nome, chave de assinatura e índice (o `index_v2` em protobuf que o `repo.json` anuncia) vêm da rede, nada fica
+  fixo no código. A busca roda no escopo do app, fora da cadeia de migrações que a primeira tela espera. Depois de
+  adicionada uma vez, uma marca de estado do app (fora do backup) impede readicionar, então removê-la é definitivo
+  neste aparelho; sem rede, tenta de novo no próximo início.
+- **Consequências:** o primeiro início faz uma requisição ao GitHub. Num aparelho novo, restaurar um backup não
+  leva a marca, então a loja é adicionada uma vez lá também. Se o app um dia for distribuído, trazer uma loja de
+  terceiros pré-configurada precisa ser reavaliado (conteúdo e marcas das fontes).
