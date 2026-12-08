@@ -1,0 +1,70 @@
+# Decisões técnicas do ManTLivre
+
+Decisões próprias deste fork do Mihon e suas consequências. O plano completo está em
+`../docs/arquitetura/2026-12-08-plataforma-de-leitura.md`, fora do repositório.
+
+Cada decisão tem: contexto, decisão, consequências e estado (**vigente**, **substituída** ou **proposta**).
+
+---
+
+## TD-001 — Dois motores de leitura, uma biblioteca
+
+- **Data:** 2026-12-08 · **Estado:** vigente
+- **Contexto:** o leitor do Mihon trabalha com páginas que são imagens. Livros e documentos precisam de texto,
+  seleção, busca, posição no texto, anotações e TTS.
+- **Decisão:** o leitor atual (`ui/reader`) continua sendo o motor de quadrinhos, sem mudança de arquitetura.
+  Livros e documentos ganham um motor próprio, em módulo separado. Nenhum motor importa o outro. Os dois
+  compartilham biblioteca, coleções, histórico, favoritos, estatísticas, pesquisa e backup, através do `domain`.
+- **Consequências:** o tipo de conteúdo (quadrinho, livro, documento) fica por obra e decide o motor ao abrir.
+  O PDF existe nos dois: no motor de quadrinhos, para PDFs de mangá (páginas como imagem; veja TD-005), e no de
+  documentos, com texto.
+
+## TD-002 — Documentos são obras da biblioteca do Mihon
+
+- **Data:** 2026-12-08 · **Estado:** proposta (fase 1)
+- **Contexto:** a biblioteca do Mihon (`manga`, `chapter`, `category`, `history`) já tem coleções
+  muitos-para-muitos, histórico com tempo de leitura, estatísticas, pesquisa e backup.
+- **Decisão:** um documento é uma linha em `manga` com o `source_id` da fonte de documentos, e o arquivo é o
+  único `chapter` dela.
+- **Consequências:** não há tabela de documentos paralela, nem sistemas duplicados. O código continua chamando
+  tudo de "manga"; a interface mostra "obra" ou "livro". `manga.user_favorite_at` quer dizer "está na
+  biblioteca", então o **favorito** do ManTLivre é outra marcação.
+
+## TD-003 — Dados próprios num banco separado
+
+- **Data:** 2026-12-08 · **Estado:** proposta (fase 1)
+- **Contexto:** o SQLDelight exige migrações com números contíguos (`1.sqm` … `21.sqm`). Uma `22.sqm` do fork
+  colidiria com a próxima migração do upstream, e o conflito mexeria em dados de usuário.
+- **Decisão:** os dados do ManTLivre (tipo de conteúdo, status, favorito, posição no texto, anotações, sessões
+  de leitura) ficam em `mantlivre.db`, com seu próprio SQLDelight e suas próprias migrações. **O esquema do banco
+  do upstream não é alterado.**
+- **Consequências:** não há chave estrangeira entre os bancos. Ao remover uma obra, os dados dela no
+  `mantlivre.db` são removidos por código, e uma tarefa periódica limpa órfãos. Os filtros da biblioteca que
+  usam dados próprios juntam os dois lados em memória.
+
+## TD-004 — Convenções de fork
+
+- **Data:** 2026-12-08 · **Estado:** vigente
+- **Código novo** fica em módulos `mantlivre:*` ou no pacote `mantlivre.*`. Arquivos do upstream recebem só
+  ganchos pequenos (registrar algo, escolher o motor, um item de menu).
+- **Pacotes intocáveis:** `eu.kanade.tachiyomi.source.*` (ABI das extensões) e o `namespace`
+  `eu.kanade.tachiyomi`. Renomear quebra as extensões.
+- **Backup:** campos próprios usam `@ProtoNumber` **≥ 1000**, na raiz (`Backup`) ou nas entradas
+  (`BackupManga` e filhos). Backups do Mihon continuam restaurando no ManTLivre, e backups do ManTLivre
+  restauram no Mihon, que ignora os campos desconhecidos. Isso é verificado em `BackupRoundTripTest`.
+- **Dependências** novas só com licença compatível com Apache 2.0, verificada antes. Código GPL fica em módulo
+  opcional e separado (veja o plano de arquitetura, seção de licenças).
+- **`CHANGELOG.md`** é o do upstream e não recebe entradas próprias, para não gerar conflito nas sincronizações.
+  As mudanças do fork ficam na tabela "Mudanças próprias" do `README.md` do espaço de trabalho.
+- **Commits** seguem o estilo do upstream: título no imperativo, em inglês, até 72 caracteres.
+
+## TD-005 — PDF de mangá no motor de quadrinhos com `PdfRenderer`
+
+- **Data:** 2026-12-08 · **Estado:** vigente
+- **Contexto:** mangás também circulam em PDF, e a fonte local não aceitava o formato.
+- **Decisão:** `PdfReader` (`core:archive`) desenha cada página com o `android.graphics.pdf.PdfRenderer` da
+  plataforma, com fundo branco, cerca de 1440 px de largura e JPEG 92, e o `PdfPageLoader` entrega as páginas ao
+  leitor. A capa da obra é a primeira página, com 600 px de largura.
+- **Consequências:** nenhuma dependência nova. O `PdfRenderer` permite uma página aberta por vez, por isso o
+  acesso é serializado. PDFs com senha não abrem. Não há texto, busca nem links: isso fica para o motor de
+  documentos.
