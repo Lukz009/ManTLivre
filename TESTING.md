@@ -29,6 +29,9 @@ Troque `check` pela tarefa desejada. Nos exemplos abaixo, `gradlew …` signific
 | `app/src/test/.../data/backup/BackupRoundTripTest.kt` | dados da biblioteca → criador → bytes → restaurador mantêm obra, capítulos, categorias, histórico, rastreamento e cenários excluídos; opções desmarcadas ficam de fora; campos `@ProtoNumber` ≥ 1000 são ignorados por quem não os conhece; status e favorito do fork voltam, e um backup sem eles não apaga o que está guardado |
 | `mantlivre/data/src/test/.../WorkStateRepositoryTest.kt` | status e favorito gravados no SQLite real (driver JDBC em memória): independentes, linha removida quando fica vazia, `putAll` numa transação, ids estáveis |
 | `mantlivre/data/src/test/.../ReadingStatusTest.kt` | status automático: nada lido → não iniciado, parte → lendo, tudo → concluído; status escolhido vence |
+| `mantlivre/data/src/test/.../DocumentFileRepositoryTest.kt` | arquivo inalterado reaproveita a impressão digital; arquivo movido fica no lugar novo; ausentes são marcados e desmarcados |
+| `mantlivre/data/src/test/.../DocumentFingerprintTest.kt` | mesmo conteúdo, mesma impressão digital; mudança no início ou no fim gera outra; leituras certas em arquivos pequenos, vazios e grandes |
+| `mantlivre/data/src/test/.../MantlivreDatabaseMigrationTest.kt` | um `mantlivre.db` da versão 1 mantém os status e ganha a tabela de documentos |
 | `app/src/test/java/mantlivre/feature/workfilter/WorkFilterTest.kt` | filtros de status (incluir/excluir, usando o automático) e de favorito |
 
 Do upstream, `BackupStreamTest` cobre a leitura e a escrita do formato em partes.
@@ -38,6 +41,8 @@ Do upstream, `BackupStreamTest` cobre a leitura e a escrita do formato em partes
 - **Restauração no banco** (`RestoreRepository` e o SQLDelight). O teste de ida e volta para no repositório
   simulado. O banco do upstream usa o driver Android e não há Robolectric. O `mantlivre.db` é testado com o
   driver JDBC em memória, mas a ligação dele com o app (`MantlivreDatabaseBindings`) só roda no aparelho.
+- **Pastas de documentos.** A varredura, as capas, a leitura do EPUB e o aviso de arquivo ausente dependem do
+  SAF, do `PdfRenderer` e da libarchive do Android, e são verificados no aparelho.
 - **Telas.** A linha de status na obra, os filtros no painel da biblioteca e o efeito deles na lista são
   verificados à mão.
 - **Leitores.** O leitor de PDF (`PdfReader`, `PdfPageLoader`) depende do `PdfRenderer` da plataforma e só é
@@ -68,3 +73,13 @@ Hoje nenhum aparelho aparece no `adb`, então o APK é instalado à mão.
 5. na Biblioteca, painel de filtros: "Favorito" e cada status filtram a lista (toque de novo para excluir, e de
    novo para limpar), e o ícone de filtro fica destacado enquanto houver um ativo;
 6. crie um backup, limpe o status e restaure: status e favorito voltam.
+
+**Pastas de documentos** (menu ⋮ da Biblioteca → Pastas de documentos):
+1. adicione uma pasta com PDFs, EPUBs e CBZ/CBR em subpastas: cada arquivo aparece na Biblioteca, na categoria
+   "Documentos", com capa e título (EPUB com o título e o autor do livro);
+2. um PDF e um CBZ abrem no leitor; um EPUB de texto mostra o aviso de que o leitor de documentos vem depois;
+3. leia algumas páginas, mova o arquivo para outra subpasta e toque em "Procurar arquivos novos": a obra é a
+   mesma, com o progresso;
+4. apague um arquivo e procure de novo: a obra continua, com "Arquivo não encontrado" na tela dela;
+5. remova uma obra da Biblioteca e procure de novo: ela não volta;
+6. feche e abra o app com um arquivo novo na pasta: ele aparece sozinho.

@@ -2,11 +2,13 @@ package mantlivre.feature.readingstate
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.StringResource
@@ -48,6 +51,7 @@ fun ReadingStateRow(
         key = "reading_state_${manga.id}",
     ) { create(key = key) }
     val state by viewModel.state.collectAsState()
+    val documentMissing by viewModel.documentMissing.collectAsState()
 
     val readCount = remember(chapters) { chapters.count { it.chapter.read } }
     val effectiveStatus = state.effectiveStatus(readCount = readCount, totalCount = chapters.size)
@@ -60,53 +64,64 @@ fun ReadingStateRow(
 
     var menuExpanded by rememberSaveable { mutableStateOf(false) }
 
-    Row(
-        modifier = modifier.padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Box {
-            FilterChip(
-                selected = state.readingStatus != null,
-                onClick = { menuExpanded = true },
-                label = { Text(statusText) },
-                trailingIcon = {
-                    Icon(imageVector = MaterialSymbols.Rounded.KeyboardArrowDown, contentDescription = null)
-                },
-            )
-            DropdownMenu(
-                expanded = menuExpanded,
-                onDismissRequest = { menuExpanded = false },
-            ) {
-                ReadingStatusMenuItem(
-                    text = stringResource(MR.strings.reading_status_automatic),
-                    selected = state.readingStatus == null,
-                    onClick = {
-                        viewModel.setReadingStatus(null)
-                        menuExpanded = false
+    Column(modifier) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box {
+                FilterChip(
+                    selected = state.readingStatus != null,
+                    onClick = { menuExpanded = true },
+                    label = { Text(statusText) },
+                    trailingIcon = {
+                        Icon(imageVector = MaterialSymbols.Rounded.KeyboardArrowDown, contentDescription = null)
                     },
                 )
-                ReadingStatus.entries.forEach { readingStatus ->
+                DropdownMenu(
+                    expanded = menuExpanded,
+                    onDismissRequest = { menuExpanded = false },
+                ) {
                     ReadingStatusMenuItem(
-                        text = stringResource(readingStatus.label),
-                        selected = state.readingStatus == readingStatus,
+                        text = stringResource(MR.strings.reading_status_automatic),
+                        selected = state.readingStatus == null,
                         onClick = {
-                            viewModel.setReadingStatus(readingStatus)
+                            viewModel.setReadingStatus(null)
                             menuExpanded = false
                         },
                     )
+                    ReadingStatus.entries.forEach { readingStatus ->
+                        ReadingStatusMenuItem(
+                            text = stringResource(readingStatus.label),
+                            selected = state.readingStatus == readingStatus,
+                            onClick = {
+                                viewModel.setReadingStatus(readingStatus)
+                                menuExpanded = false
+                            },
+                        )
+                    }
                 }
             }
+            FilterChip(
+                selected = state.favorite,
+                onClick = { viewModel.setFavorite(!state.favorite) },
+                label = { Text(stringResource(MR.strings.work_favorite)) },
+                leadingIcon = if (state.favorite) {
+                    { Icon(imageVector = MaterialSymbols.Rounded.Check, contentDescription = null) }
+                } else {
+                    null
+                },
+            )
         }
-        FilterChip(
-            selected = state.favorite,
-            onClick = { viewModel.setFavorite(!state.favorite) },
-            label = { Text(stringResource(MR.strings.work_favorite)) },
-            leadingIcon = if (state.favorite) {
-                { Icon(imageVector = MaterialSymbols.Rounded.Check, contentDescription = null) }
-            } else {
-                null
-            },
-        )
+        if (documentMissing) {
+            Text(
+                text = stringResource(MR.strings.document_missing),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
+        }
     }
 }
 

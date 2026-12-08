@@ -72,3 +72,33 @@ Cada decisão tem: contexto, decisão, consequências e estado (**vigente**, **s
 - **Consequências:** nenhuma dependência nova. O `PdfRenderer` permite uma página aberta por vez, por isso o
   acesso é serializado. PDFs com senha não abrem. Não há texto, busca nem links: isso fica para o motor de
   documentos.
+
+## TD-006 — Pastas de documentos: um arquivo, uma obra, identificada pelo conteúdo
+
+- **Data:** 2026-12-08 · **Estado:** vigente desde a fase 2
+- **Contexto:** o usuário escolhe pastas com livros, PDFs e quadrinhos e espera vê-los na biblioteca sem
+  adicionar um por um, como no ReadEra. Arquivos mudam de pasta e de nome, e cartões de memória são removidos.
+- **Decisão:**
+  - `DocumentSource` (id fixo `0x4D4C444F43`) é uma fonte própria, registrada ao lado da fonte local. Cada arquivo
+    é uma obra com o próprio arquivo como único capítulo.
+  - A URL da obra e do capítulo é a **impressão digital** do arquivo: tamanho + SHA-256 dos primeiros e dos
+    últimos 64 KB (`DocumentFingerprint`). A tabela `document_file` do `mantlivre.db` liga a impressão digital
+    ao lugar atual do arquivo.
+  - As pastas são árvores do SAF com permissão permanente de leitura. A varredura roda ao abrir a biblioteca pela
+    primeira vez em cada execução, ao adicionar ou remover pasta e pelo botão "Procurar arquivos novos". Ela só
+    calcula a impressão digital de arquivos novos ou alterados (mesmo lugar, tamanho e data reaproveitam a
+    anterior).
+  - Arquivo novo entra sozinho na biblioteca, na categoria "Documentos" (criada uma vez; se o usuário a apagar,
+    os novos vão para a categoria padrão). Uma obra que já existe no banco, inclusive uma que o usuário removeu da
+    biblioteca, não é adicionada de novo.
+  - Arquivo que a varredura não encontra fica marcado como ausente: a obra continua na biblioteca, com aviso na
+    tela da obra e erro claro ao abrir, e volta ao normal quando o arquivo reaparece, em qualquer pasta.
+  - Até o motor de documentos (fase 3), PDF, EPUB de imagens e arquivos de quadrinhos abrem no leitor de
+    quadrinhos. Um EPUB com página de mais de 300 caracteres de texto é tratado como livro e mostra aviso.
+  - Título, autor e descrição vêm do pacote do EPUB; nos outros formatos, do nome do arquivo. A capa fica em
+    `filesDir/document_covers`, porque as pastas podem ser só de leitura.
+- **Consequências:** mover ou renomear um arquivo preserva progresso, status e histórico. Editar o início ou o
+  fim de um arquivo cria outra obra, e a antiga fica como ausente. Dois arquivos idênticos em pastas diferentes
+  viram uma obra só. A fonte e a varredura moram no módulo `app` (`mantlivre.feature.documents`), porque usam
+  interactors que só existem nele; um módulo próprio fica para quando houver código para compartilhar. Baixar
+  capítulos não se aplica a documentos e falha se for tentado.

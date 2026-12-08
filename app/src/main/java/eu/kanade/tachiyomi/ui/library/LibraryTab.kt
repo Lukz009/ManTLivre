@@ -34,6 +34,8 @@ import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.util.system.workManager
 import kotlinx.coroutines.launch
+import mantlivre.feature.documents.ScanDocumentFoldersOnLaunch
+import mantlivre.feature.documents.rememberDocumentFoldersAction
 import mantlivre.feature.openfile.rememberOpenFileAction
 import mihon.core.navigation.CategoryRoute
 import mihon.core.navigation.GlobalSearchRoute
@@ -69,6 +71,8 @@ fun LibraryTab() {
 
     val snackbarHostState = remember { SnackbarHostState() }
     val onClickOpenFile = rememberOpenFileAction()
+    val onClickDocumentFolders = rememberDocumentFoldersAction()
+    ScanDocumentFoldersOnLaunch()
 
     val onClickRefresh: suspend (Category?) -> Boolean = { category ->
         val started = LibraryUpdateWorker.startNow(context.workManager, category)
@@ -113,6 +117,7 @@ fun LibraryTab() {
                     }
                 },
                 onClickOpenFile = onClickOpenFile,
+                onClickDocumentFolders = onClickDocumentFolders,
                 searchQuery = state.searchQuery,
                 onSearchQueryChange = viewModel::search,
                 // For scroll overlay when no tab
@@ -151,6 +156,11 @@ fun LibraryTab() {
                             stringRes = MR.strings.action_open_file,
                             icon = MaterialSymbols.Rounded.Folder,
                             onClick = onClickOpenFile,
+                        ),
+                        EmptyScreenAction(
+                            stringRes = MR.strings.document_folders,
+                            icon = MaterialSymbols.Rounded.Folder,
+                            onClick = onClickDocumentFolders,
                         ),
                         EmptyScreenAction(
                             stringRes = MR.strings.getting_started_guide,

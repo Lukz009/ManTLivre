@@ -106,6 +106,7 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import logcat.LogPriority
+import mantlivre.feature.documents.documentFoldersEntries
 import mantlivre.feature.openfile.OpenFileRoute
 import mantlivre.feature.openfile.openFileEntries
 import mihon.app.di.AppGraph
@@ -318,6 +319,7 @@ class MainActivity : BaseActivity() {
                             entryProvider = entryProvider {
                                 appEntries()
                                 openFileEntries()
+                                documentFoldersEntries()
                             },
                             modifier = Modifier
                                 .padding(contentPadding)

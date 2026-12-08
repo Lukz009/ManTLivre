@@ -1120,4 +1120,14 @@
     <string name="reading_status_completed">Completed</string>
     <string name="reading_status_archived">Archived</string>
     <string name="work_favorite">Favorite</string>
+
+    <!-- ManTLivre: document folders -->
+    <string name="documents">Documents</string>
+    <string name="document_folders">Document folders</string>
+    <string name="document_folders_summary">Every PDF, EPUB and comic file in these folders and their subfolders is added to the library, in the Documents category. Files you remove from the library stay out.</string>
+    <string name="document_folders_empty">Pick a folder with your books, PDFs or comics. Each file becomes a work in the library.</string>
+    <string name="document_folders_add">Add folder</string>
+    <string name="document_folders_scan">Look for new files</string>
+    <string name="document_missing">File not found. It may have been deleted, moved out of the document folders or be on a removed memory card.</string>
+    <string name="document_reader_coming">This book is mostly text. It will open in the document reader, which arrives in a coming update.</string>
 </resources>

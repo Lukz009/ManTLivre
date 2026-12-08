@@ -938,4 +938,14 @@
     <string name="reading_status_completed">Concluído</string>
     <string name="reading_status_archived">Arquivado</string>
     <string name="work_favorite">Favorito</string>
+
+    <!-- ManTLivre: pastas de documentos -->
+    <string name="documents">Documentos</string>
+    <string name="document_folders">Pastas de documentos</string>
+    <string name="document_folders_summary">Todo PDF, EPUB e arquivo de quadrinhos nestas pastas e nas subpastas entra na biblioteca, na categoria Documentos. Arquivos que você remover da biblioteca ficam de fora.</string>
+    <string name="document_folders_empty">Escolha uma pasta com seus livros, PDFs ou quadrinhos. Cada arquivo vira uma obra na biblioteca.</string>
+    <string name="document_folders_add">Adicionar pasta</string>
+    <string name="document_folders_scan">Procurar arquivos novos</string>
+    <string name="document_missing">Arquivo não encontrado. Ele pode ter sido apagado, movido para fora das pastas de documentos ou estar num cartão de memória removido.</string>
+    <string name="document_reader_coming">Este livro é principalmente texto. Ele vai abrir no leitor de documentos, que chega numa próxima atualização.</string>
 </resources>

@@ -10,6 +10,7 @@ import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import mantlivre.feature.documents.DocumentSource
 import mihon.core.archive.archiveReader
 import mihon.core.archive.epubReader
 import mihon.core.archive.pdfReader
@@ -102,19 +103,20 @@ class ChapterLoader(
                 downloadManager,
                 downloadProvider,
             )
-            source is LocalSource -> source.getFormat(chapter.chapter.toSChapter()).let { format ->
-                when (format) {
-                    is Format.Directory -> DirectoryPageLoader(format.file)
-                    is Format.Archive -> ArchivePageLoader(format.file.archiveReader(context))
-                    is Format.Epub -> EpubPageLoader(format.file.epubReader(context))
-                    is Format.Pdf -> PdfPageLoader(format.file.pdfReader(context))
-                }
-            }
+            source is LocalSource -> pageLoaderOf(source.getFormat(chapter.chapter.toSChapter()))
+            source is DocumentSource -> pageLoaderOf(source.getFormat(chapter.chapter.toSChapter()))
             source is HttpSource -> HttpPageLoader(chapter, source, chapterCache, appScope, canLoadAhead) {
                 isBeingRead(chapter)
             }
             source is StubSource -> error(context.stringResource(MR.strings.source_not_installed, source.toString()))
             else -> error(context.stringResource(MR.strings.loader_not_implemented_error))
         }
+    }
+
+    private fun pageLoaderOf(format: Format): PageLoader = when (format) {
+        is Format.Directory -> DirectoryPageLoader(format.file)
+        is Format.Archive -> ArchivePageLoader(format.file.archiveReader(context))
+        is Format.Epub -> EpubPageLoader(format.file.epubReader(context))
+        is Format.Pdf -> PdfPageLoader(format.file.pdfReader(context))
     }
 }
