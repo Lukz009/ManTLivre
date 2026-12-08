@@ -20,6 +20,7 @@ import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import mantlivre.data.DocumentFile
 import mantlivre.data.DocumentFileRepository
+import mantlivre.feature.detection.formatByContent
 import mihon.core.archive.epubReader
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
@@ -91,12 +92,17 @@ class DocumentSource(
             ?.takeIf { it.exists() }
             ?: error(context.stringResource(MR.strings.document_missing))
 
-        Format.valueOf(file)
+        file.formatByContent(context)
     }
 
     private fun readDetails(manga: SManga, file: DocumentFile): SManga {
         val uniFile = UniFile.fromUri(context, file.uri.toUri()) ?: return manga
-        val format = runCatching { Format.valueOf(uniFile) }.getOrNull() ?: return manga
+        val format = try {
+            uniFile.formatByContent(context)
+        } catch (e: Exception) {
+            logcat(LogPriority.WARN, e) { "Not reading the details of ${file.name}" }
+            return manga
+        }
 
         return SManga.create().apply {
             url = manga.url

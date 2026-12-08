@@ -11,6 +11,9 @@ import eu.kanade.tachiyomi.util.storage.DiskUtil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
+import mantlivre.feature.detection.IdentifiedFormat
+import mantlivre.feature.detection.extension
+import mantlivre.feature.detection.identifyFile
 import mihon.domain.source.interactor.UpdateMangaFromRemote
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.interactor.GetChapterByUrlAndMangaId
@@ -18,6 +21,7 @@ import tachiyomi.domain.manga.interactor.NetworkToLocalManga
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.storage.service.StorageManager
 import tachiyomi.source.local.LocalSource
+import tachiyomi.source.local.io.Archive
 import tachiyomi.source.local.io.Format
 
 /**
@@ -45,8 +49,11 @@ class ImportLocalFile(
 
     private suspend fun import(uri: Uri): Result {
         // Files opened from other apps are often plain content URIs that UniFile can't wrap, so read them directly
-        val picked = describe(uri) ?: return Result.Unsupported
-        if (!Format.isSupportedFileName(picked.name)) return Result.Unsupported
+        val described = describe(uri) ?: return Result.Unsupported()
+        val identified = context.identifyFile(uri)
+        val extension = identified.extension ?: return Result.Unsupported(identified)
+        // The local source goes by extensions, so the copy is named after what the file really is
+        val picked = described.withExtension(extension, identified)
 
         val localDirectory = storageManager.getLocalSourceDirectory() ?: return Result.NoStorage
         val workName = DiskUtil.buildValidFilename(picked.name.substringBeforeLast('.'))
@@ -118,11 +125,27 @@ class ImportLocalFile(
             .first { workDirectory.findFile(it) == null }
     }
 
-    private data class PickedFile(val name: String, val size: Long?)
+    private data class PickedFile(val name: String, val size: Long?) {
+
+        /** Keeps the name when its extension already opens [identified] in the same reader. */
+        fun withExtension(extension: String, identified: IdentifiedFormat): PickedFile {
+            val currentExtension = name.substringAfterLast('.', "").lowercase()
+            val keepsName = when (identified) {
+                is IdentifiedFormat.Archive -> Archive.isSupportedExtension(currentExtension)
+                else -> currentExtension == extension
+            }
+            if (keepsName) return this
+
+            val baseName = if (Format.isSupportedFileName(name)) name.substringBeforeLast('.') else name
+            return copy(name = "$baseName.$extension")
+        }
+    }
 
     sealed interface Result {
         data class Opened(val mangaId: Long, val chapterId: Long) : Result
-        data object Unsupported : Result
+
+        /** [identified] names the format when it's recognised but not read. */
+        data class Unsupported(val identified: IdentifiedFormat = IdentifiedFormat.Unknown) : Result
         data object NoStorage : Result
         data class Failed(val error: Exception) : Result
     }

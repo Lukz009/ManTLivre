@@ -93,8 +93,9 @@ Cada decisão tem: contexto, decisão, consequências e estado (**vigente**, **s
     biblioteca, não é adicionada de novo.
   - Arquivo que a varredura não encontra fica marcado como ausente: a obra continua na biblioteca, com aviso na
     tela da obra e erro claro ao abrir, e volta ao normal quando o arquivo reaparece, em qualquer pasta.
-  - PDF, EPUB de imagens e arquivos de quadrinhos abrem no leitor de quadrinhos. Um EPUB com página de mais de
-    300 caracteres de texto é tratado como livro e abre no leitor de documentos (TD-007).
+  - PDF, EPUB de imagens e arquivos de quadrinhos abrem no leitor de quadrinhos. Um EPUB que o classificador
+    considera livro abre no leitor de documentos (TD-007, TD-008). O formato vem do conteúdo, não da extensão
+    (TD-008).
   - Título, autor e descrição vêm do pacote do EPUB; nos outros formatos, do nome do arquivo. A capa fica em
     `filesDir/document_covers`, porque as pastas podem ser só de leitura.
 - **Consequências:** mover ou renomear um arquivo preserva progresso, status e histórico. Editar o início ou o
@@ -137,3 +138,28 @@ Cada decisão tem: contexto, decisão, consequências e estado (**vigente**, **s
   Readium exige revisar o leitor. O navegador de EPUB do Readium usa WebView: o desempenho depende da WebView do aparelho.
   Uma obra de documento em leitura continua "Não iniciado (automático)" até ser concluída, porque o status
   automático conta capítulos lidos e o documento tem um só; o usuário pode escolher o status à mão.
+
+## TD-008 — Formato pelo conteúdo e EPUB classificado com evidências
+
+- **Data:** 2026-12-08 · **Estado:** vigente desde os módulos A e B da detecção de arquivos
+- **Contexto:** a extensão mente (EPUB renomeado `.zip`, arquivo sem extensão) e a regra antiga "uma página com
+  mais de 300 caracteres é livro" mandava mangás com página de créditos para o leitor de documentos, ou livros com
+  capa e introdução em imagem para o de quadrinhos.
+- **Decisão:**
+  - `FileIdentifier` lê os primeiros 4 KB e reconhece PDF, ZIP, RAR, 7z e TAR pela assinatura. Num ZIP, a entrada
+    `mimetype` ou `META-INF/container.xml` faz dele EPUB; `word/`, `xl/`, `ppt/` e o `mimetype` do OpenDocument
+    fazem dele um formato de escritório. MOBI/AZW3, DjVu, CHM, DOC, RTF, FB2, TXT e imagens soltas são
+    reconhecidos e nomeados, mas ainda não abrem. O resto é desconhecido. Lê no máximo 8 entradas do ZIP.
+  - As pastas de documentos passam a aceitar arquivos sem extensão quando o conteúdo é legível. O
+    `DocumentSource` escolhe o leitor pelo conteúdo. "Abrir arquivo" copia para `local/` com a extensão do formato
+    real, porque a fonte Local continua indo pela extensão; um formato conhecido mas não aceito mostra o nome dele
+    na mensagem.
+  - `EpubClassifier` decide entre leitor de quadrinhos e de documentos com, nesta ordem: layout fixo declarado
+    (`rendition:layout` ou o `fixed-layout` do Kindle) → quadrinho; nenhuma página com texto → quadrinho; 20 000
+    caracteres de texto no total → livro; texto em ao menos 1 de cada 5 páginas → livro; metade das páginas só com
+    imagem → quadrinho; o resto → livro, porque o leitor de documentos mostra as imagens e o de quadrinhos perderia
+    o texto. A evidência (regra e contagens) vai para o logcat ao abrir.
+- **Consequências:** a identificação abre o arquivo mais uma vez na varredura de arquivos novos ou alterados.
+  Uma escolha manual por obra ("Abrir como livro/quadrinho", módulo C) ainda não existe: um EPUB classificado
+  errado só muda de leitor quando a regra muda. Os limites (20 000 caracteres, 1 de 5, metade) vêm de casos
+  conhecidos e podem precisar de ajuste com mais arquivos reais.

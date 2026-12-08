@@ -947,6 +947,8 @@
     <string name="document_folders_add">Adicionar pasta</string>
     <string name="document_folders_scan">Procurar arquivos novos</string>
     <string name="document_missing">Arquivo não encontrado. Ele pode ter sido apagado, movido para fora das pastas de documentos ou estar num cartão de memória removido.</string>
+    <string name="document_format_unsupported">Arquivos %1$s ainda não podem ser abertos.</string>
+    <string name="document_format_unknown">Não foi possível reconhecer este arquivo. Ele pode estar danificado ou num formato que o app não lê.</string>
     <string name="document_open_failed">Não foi possível abrir este livro: %1$s</string>
     <string name="document_contents">Sumário</string>
     <string name="document_appearance">Aparência</string>

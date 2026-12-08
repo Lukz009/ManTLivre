@@ -18,7 +18,7 @@ Troque `check` pela tarefa desejada. Nos exemplos abaixo, `gradlew …` signific
 | `gradlew … check` | testes unitários, lint e spotless das variantes debug. **Obrigatório antes de cada commit.** |
 | `gradlew … :app:testDebugUnitTest --tests 'eu.kanade.tachiyomi.data.backup.*'` | formato e ida e volta do backup |
 | `gradlew … :mantlivre:data:testDebugUnitTest` | banco próprio (`mantlivre.db`) e regra de status |
-| `gradlew … :app:testDebugUnitTest --tests 'mantlivre.*'` | filtros próprios da biblioteca |
+| `gradlew … :app:testDebugUnitTest --tests 'mantlivre.*'` | filtros próprios da biblioteca e detecção de formato |
 | `gradlew … spotlessApply` | corrige a formatação |
 | `gradlew … :app:assembleDebug` | APKs em `app/build/outputs/apk/debug/` |
 
@@ -34,6 +34,8 @@ Troque `check` pela tarefa desejada. Nos exemplos abaixo, `gradlew …` signific
 | `mantlivre/data/src/test/.../DocumentProgressRepositoryTest.kt` | posição de leitura de documento gravada e substituída pela mais recente |
 | `mantlivre/data/src/test/.../MantlivreDatabaseMigrationTest.kt` | um `mantlivre.db` da versão 1 mantém os status e ganha as tabelas de documentos e de posição |
 | `app/src/test/java/mantlivre/feature/workfilter/WorkFilterTest.kt` | filtros de status (incluir/excluir, usando o automático) e de favorito |
+| `app/src/test/java/mantlivre/feature/detection/FileIdentifierTest.kt` | formato pelo conteúdo, sem olhar a extensão: PDF com lixo antes, EPUB com e sem `mimetype`, ZIP de imagens, RAR/7z/TAR, escritório, MOBI, DjVu, FB2, TXT (inclusive cortado no meio de um caractere), arquivos vazios, danificados e desconhecidos |
+| `app/src/test/java/mantlivre/feature/detection/EpubClassifierTest.kt` | mangá, mangá com página de créditos, livro com capa e introdução em imagem, livro com muitas pranchas, layout fixo, casos indecisos e a evidência registrada |
 
 Do upstream, `BackupStreamTest` cobre a leitura e a escrita do formato em partes.
 
@@ -100,3 +102,11 @@ Hoje nenhum aparelho aparece no `adb`, então o APK é instalado à mão.
 10. um EPUB de imagens e um PDF continuam abrindo no leitor de quadrinhos;
 11. um EPUB de texto aberto por "Abrir arquivo", ou posto em `local/`, também abre no leitor de documentos e
     guarda a posição.
+
+**Detecção pelo conteúdo** (o motivo da escolha de leitor aparece no logcat como `… opens as COMIC/BOOK: …`):
+1. numa pasta de documentos, um PDF ou EPUB sem extensão aparece na Biblioteca e abre;
+2. por "Abrir arquivo", um EPUB renomeado para `.zip` abre como livro, e a cópia em `local/` termina em `.epub`;
+3. por "Abrir arquivo", um `.docx` ou `.mobi` mostra "Arquivos DOCX/MOBI ainda não podem ser abertos.";
+4. um arquivo danificado (por exemplo, um EPUB cortado ao meio) mostra erro sem fechar o app;
+5. um mangá em EPUB com uma página de créditos em texto continua no leitor de quadrinhos;
+6. um livro em EPUB com capa e introdução em imagem (como "A República") abre no leitor de documentos.

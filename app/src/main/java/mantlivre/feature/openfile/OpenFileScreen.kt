@@ -16,6 +16,7 @@ import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.more.settings.screen.SettingsDataScreen
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import kotlinx.serialization.Serializable
+import mantlivre.feature.detection.IdentifiedFormat
 import mihon.core.navigation.LocalNavigator
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Folder
@@ -83,7 +84,14 @@ private fun OpenFileScreen(uri: String) {
         val modifier = Modifier.padding(contentPadding)
         when (val result = state) {
             null, is ImportLocalFile.Result.Opened -> LoadingScreen(modifier)
-            ImportLocalFile.Result.Unsupported -> EmptyScreen(MR.strings.open_file_unsupported, modifier)
+            is ImportLocalFile.Result.Unsupported -> {
+                val named = result.identified as? IdentifiedFormat.Unsupported
+                val message = listOfNotNull(
+                    named?.let { stringResource(MR.strings.document_format_unsupported, it.formatName) },
+                    stringResource(MR.strings.open_file_unsupported),
+                ).joinToString("\n")
+                EmptyScreen(message = message, modifier = modifier)
+            }
             ImportLocalFile.Result.NoStorage -> EmptyScreen(
                 stringRes = MR.strings.open_file_no_storage,
                 modifier = modifier,

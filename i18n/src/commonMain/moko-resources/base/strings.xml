@@ -1129,6 +1129,8 @@
     <string name="document_folders_add">Add folder</string>
     <string name="document_folders_scan">Look for new files</string>
     <string name="document_missing">File not found. It may have been deleted, moved out of the document folders or be on a removed memory card.</string>
+    <string name="document_format_unsupported">%1$s files can't be opened yet.</string>
+    <string name="document_format_unknown">This file couldn't be recognized. It may be damaged or in a format the app doesn't read.</string>
     <string name="document_open_failed">Couldn't open this book: %1$s</string>
     <string name="document_contents">Contents</string>
     <string name="document_appearance">Appearance</string>

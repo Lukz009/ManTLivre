@@ -20,6 +20,8 @@ import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import mantlivre.data.DocumentFile
 import mantlivre.data.DocumentFileRepository
+import mantlivre.feature.detection.identifyFile
+import mantlivre.feature.detection.isReadable
 import mihon.core.metro.AppCoroutineScope
 import mihon.domain.source.interactor.UpdateMangaFromRemote
 import tachiyomi.core.common.i18n.stringResource
@@ -103,7 +105,18 @@ class DocumentScanner(
                 name.startsWith('.') -> Unit
                 child.isDirectory -> walk(child, onFile)
                 Format.isSupportedFileName(name) -> onFile(child)
+                // A file without extension is recognised by its content; one with another extension is left out
+                '.' !in name && isReadable(child) -> onFile(child)
             }
+        }
+    }
+
+    private fun isReadable(file: UniFile): Boolean {
+        return try {
+            context.identifyFile(file.uri).isReadable
+        } catch (e: Exception) {
+            logcat(LogPriority.WARN, e) { "Error identifying ${file.uri}" }
+            false
         }
     }
 
