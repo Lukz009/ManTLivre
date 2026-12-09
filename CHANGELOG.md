@@ -10,8 +10,8 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Fixed` - for any bug fixes.
 - `Other` - for technical stuff.
 
-## [ManTLivre — não lançado]
-Mudanças do fork ManTLivre sobre o Mihon v0.21.3. A seção "Unreleased" abaixo continua sendo a do Mihon.
+## [ManTLivre 1.1] - 2026-12-09
+Mudanças do fork ManTLivre sobre o Mihon v0.21.3 (a 1.0 foi a primeira versão publicada, sem estas correções). A seção "Unreleased" abaixo continua sendo a do Mihon.
 
 ### Added
 - Nome, ícone e identificador próprios: o ManTLivre instala ao lado do Mihon
