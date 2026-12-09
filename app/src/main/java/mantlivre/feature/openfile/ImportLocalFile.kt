@@ -26,8 +26,9 @@ import tachiyomi.source.local.io.Format
 
 /**
  * Copies a file the user picked, or opened with the app from elsewhere, into the local source, adds its work to the
- * library and returns the chapter to read. Volumes and chapters of one series share a work, found from the file name
- * by [parseFileName]; other files get a work of their own. Picking the same file again reuses the earlier copy.
+ * library and returns the chapter to read. Volumes and chapters of one series share a work, found from the series the
+ * file names inside it ([readEmbeddedSeries]) or else from its name ([parseFileName]); other files get a work of
+ * their own. Picking the same file again reuses the earlier copy.
  */
 @Inject
 class ImportLocalFile(
@@ -63,14 +64,19 @@ class ImportLocalFile(
         val earlierWork = localDirectory.findFile(fileWorkName)
             ?.takeIf { it.isDirectory && findCopy(it, picked) != null }
 
+        // The series written inside the file is the publisher's or the user's own tagging, so it beats the name
+        val embeddedSeries = context.readEmbeddedSeries(uri, identified)?.let(DiskUtil::buildValidFilename)
         val parts = parseFileName(baseName)
-        val seriesName = parts?.series?.let(DiskUtil::buildValidFilename)
+        val nameSeries = parts?.series?.let(DiskUtil::buildValidFilename)
+        val seriesName = embeddedSeries ?: nameSeries
         val seriesWork = seriesName?.let { name ->
             localDirectory.listFiles().orEmpty().firstOrNull { it.isDirectory && sameSeries(it.name.orEmpty(), name) }
         }
         // A bare number or "#" may belong to the title, as in `Mob Psycho 100`, so such a file only joins a
         // series already there
-        val newWorkName = seriesName?.takeIf { parts.kind != NumberKind.UNKNOWN } ?: fileWorkName
+        val newWorkName = embeddedSeries
+            ?: nameSeries?.takeIf { parts.kind != NumberKind.UNKNOWN }
+            ?: fileWorkName
         val workDirectory = earlierWork
             ?: seriesWork
             ?: localDirectory.createDirectory(newWorkName)

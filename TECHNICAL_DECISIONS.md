@@ -314,3 +314,25 @@ Cada decisão tem: contexto, decisão, consequências e estado (**vigente**, **s
 - **Consequências:** obras de extensões não são juntadas (a Migração do Mihon cobre a troca de fonte). Mover arquivos
   em armazenamento SAF pode cair na cópia com verificação de tamanho e remoção da origem. Não há diálogo de
   confirmação na importação; a junção manual cobre os casos ambíguos.
+
+## TD-016 — EPUB sem leitura quadrática e série lida de dentro do arquivo
+
+- **Problema:** abrir um EPUB de texto ficava em carregamento sem fim. O `EpubReader` do Mihon procurava a capa
+  juntando as imagens de todas as páginas, e cada página era achada lendo o arquivo desde o começo
+  (`ArchiveReader.getInputStream`); o classificador de EPUB (TD-008) fazia o mesmo. Num livro com centenas de
+  capítulos isso descompacta o arquivo centenas de vezes.
+- **Decisão:** `ArchiveReader.readEntries` lê vários arquivos internos numa só passada (com um stream que ignora
+  `close`, porque o Jsoup fecha o que lê). `getImagesFromPages` e `EpubBook.signals` usam essa passada.
+  `EpubReader.getCoverImage` pega a capa declarada no pacote (EPUB 3 `cover-image`, EPUB 2 `meta name=cover`) e, sem
+  ela, a primeira imagem das 3 primeiras páginas; a fonte local e as pastas de documentos usam esse método.
+- **Decisão (classificador):** a leitura das páginas para escolher o leitor para assim que o texto lido passa de
+  `BOOK_TEXT_LENGTH` (20 mil caracteres) num EPUB sem layout fixo, porque o resultado já não muda. Caso medido: um
+  EPUB de web novel com 3.008 páginas e 23 milhões de caracteres decide "livro" na 3ª página.
+- **Decisão (séries):** ao abrir um arquivo, a série gravada dentro dele decide a obra antes do nome: EPUB 3
+  `belongs-to-collection` (sem tipo ou do tipo `series`; `set` é ignorado), depois `calibre:series`, e `<Series>` do
+  `ComicInfo.xml` nos quadrinhos. É a forma como leitores como o KOReader agrupam livros; a ideia veio de lá, mas o
+  código foi escrito do zero, porque o KOReader é AGPL-3.0 e copiar código dele obrigaria a mudar a licença do fork.
+- **Decisão (interface):** "Juntar obras" também ganhou botão na barra inferior da seleção, além do menu ⋮.
+- **Consequências:** `core/archive` e `LocalSource` passam a divergir do upstream em poucas linhas (risco baixo de
+  conflito). Um EPUB de texto sem capa declarada nem imagem no começo fica sem capa. Arquivos entregues como pipe por
+  algum app não podem ser mapeados na memória; nesse caso a série volta a ser deduzida pelo nome.
