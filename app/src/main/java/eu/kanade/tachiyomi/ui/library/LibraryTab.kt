@@ -76,6 +76,11 @@ fun LibraryTab() {
     val onClickDocumentFolders = rememberDocumentFoldersAction()
     val onClickUndoJoin = rememberUndoMergeAction()
     ScanDocumentFoldersOnLaunch()
+    val onClickJoinWorks = {
+        val selection = state.selection
+        viewModel.clearSelection()
+        navigator.push(MergeWorksRoute(selection.toList()))
+    }.takeIf { state.selectedManga.size >= 2 && state.selectedManga.fastAll { it.isLocal() } }
 
     val onClickRefresh: suspend (Category?) -> Boolean = { category ->
         val started = LibraryUpdateWorker.startNow(context.workManager, category)
@@ -121,11 +126,7 @@ fun LibraryTab() {
                 },
                 onClickOpenFile = onClickOpenFile,
                 onClickDocumentFolders = onClickDocumentFolders,
-                onClickJoinWorks = {
-                    val selection = state.selection
-                    viewModel.clearSelection()
-                    navigator.push(MergeWorksRoute(selection.toList()))
-                }.takeIf { state.selectedManga.size >= 2 && state.selectedManga.fastAll { it.isLocal() } },
+                onClickJoinWorks = onClickJoinWorks,
                 onClickUndoJoin = onClickUndoJoin,
                 searchQuery = state.searchQuery,
                 onSearchQueryChange = viewModel::search,
@@ -147,6 +148,7 @@ fun LibraryTab() {
                     viewModel.clearSelection()
                     navigator.push(MigrationConfigRoute(selection.toList()))
                 },
+                onJoinClicked = onClickJoinWorks,
             )
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
