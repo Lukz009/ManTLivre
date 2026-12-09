@@ -36,20 +36,10 @@ class AppUpdateChecker(
     }
 }
 
-val GITHUB_REPO: String by lazy {
-    if (isNightlyBuildType) {
-        "mihonapp/mihon-preview"
-    } else {
-        "mihonapp/mihon"
-    }
-}
+/** The fork's repository; it has no separate preview releases. */
+const val GITHUB_REPO = "Lukz009/ManTLivre"
 
-val RELEASE_TAG: String by lazy {
-    if (isNightlyBuildType) {
-        "r${BuildConfig.COMMIT_COUNT}"
-    } else {
-        "v${BuildConfig.VERSION_NAME}"
-    }
-}
+const val REPO_URL = "https://github.com/$GITHUB_REPO"
 
-val RELEASE_URL = "https://github.com/$GITHUB_REPO/releases/tag/$RELEASE_TAG"
+// The fork's release tags don't follow the version it inherited from Mihon, so this opens the list of releases
+const val RELEASE_URL = "$REPO_URL/releases"

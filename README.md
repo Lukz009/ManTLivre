@@ -270,6 +270,17 @@ Mais detalhes em [`TESTING.md`](./TESTING.md). As decisões técnicas de cada fu
 
 ---
 
+## 🔒 Privacidade
+
+- O ManTLivre **não coleta dados**: não tem análise de uso, anúncios nem envio de relatórios de falha. A versão
+  compilada deste repositório vem sem telemetria.
+- Biblioteca, progresso, anotações e backups ficam **no seu aparelho**, nas pastas que você escolher.
+- O app só se conecta à internet para o que você usa: as **extensões** acessam os sites delas, os **rastreadores**
+  (AniList, MyAnimeList etc.) recebem o que você sincroniza, e a lista de extensões vem das lojas que você adicionou.
+  Cada um desses serviços tem a sua própria política de privacidade.
+
+---
+
 ## 🙏 Créditos
 
 Este app só existe graças ao trabalho incrível do **[Mihon](https://github.com/mihonapp/mihon)** e de toda a sua
