@@ -15,3 +15,6 @@ local.properties
 
 # macOS specific files
 .DS_Store
+
+# Firebase settings belong to whoever builds with telemetry; the fork ships none
+app/google-services.json
