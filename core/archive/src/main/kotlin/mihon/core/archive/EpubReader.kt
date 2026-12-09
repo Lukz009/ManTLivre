@@ -25,6 +25,17 @@ class EpubReader(private val reader: ArchiveReader) : Closeable by reader {
     }
 
     /**
+     * Reads the named entries in a single pass over the file. See [ArchiveReader.readEntries].
+     */
+    fun <T> readEntries(
+        entryNames: Set<String>,
+        isDone: (Map<String, T>) -> Boolean = { false },
+        read: (name: String, stream: InputStream) -> T,
+    ): Map<String, T> {
+        return reader.readEntries(entryNames, isDone, read)
+    }
+
+    /**
      * Returns the path of all the images found in the epub file.
      */
     fun getImagesFromPages(): List<String> {
@@ -32,6 +43,28 @@ class EpubReader(private val reader: ArchiveReader) : Closeable by reader {
         val doc = getPackageDocument(ref)
         val pages = getPagesFromDocument(doc)
         return getImagesFromPages(pages, ref)
+    }
+
+    /**
+     * Returns the path of the cover image: the one the package names (EPUB 3, then EPUB 2), else the first image of
+     * the first pages, so a long book isn't read whole to find it.
+     */
+    fun getCoverImage(): String? {
+        val ref = getPackageHref()
+        val doc = getPackageDocument(ref)
+        val basePath = getParentDirectory(ref)
+        val manifest = doc.select("manifest > item")
+
+        val epub3Cover = manifest.firstOrNull { "cover-image" in it.attr("properties").split(' ') }
+        val epub2CoverId = doc.select("meta[name=cover]").attr("content")
+        val epub2Cover = manifest.firstOrNull { epub2CoverId.isNotEmpty() && it.attr("id") == epub2CoverId }
+        val declared = (epub3Cover ?: epub2Cover)?.attr("href")
+            ?.let { resolveZipPath(basePath, it) }
+            ?.takeIf { reader.readEntries(setOf(it)) { _, _ -> }.isNotEmpty() }
+        if (declared != null) return declared
+
+        val firstPages = getPagesFromDocument(doc).take(COVER_PAGES_TO_READ)
+        return getImagesFromPages(firstPages, ref).firstOrNull()
     }
 
     /**
@@ -74,9 +107,11 @@ class EpubReader(private val reader: ArchiveReader) : Closeable by reader {
     private fun getImagesFromPages(pages: List<String>, packageHref: String): List<String> {
         val result = mutableListOf<String>()
         val basePath = getParentDirectory(packageHref)
-        pages.forEach { page ->
-            val entryPath = resolveZipPath(basePath, page)
-            val document = getInputStream(entryPath)!!.use { Jsoup.parse(it, null, "") }
+        val entryPaths = pages.map { resolveZipPath(basePath, it) }
+        // One pass over the archive: looking each page up from the start made long books take minutes
+        val documents = reader.readEntries(entryPaths.toSet()) { _, stream -> Jsoup.parse(stream, null, "") }
+        entryPaths.forEach { entryPath ->
+            val document = documents[entryPath] ?: error("Page $entryPath not found in the epub")
             val imageBasePath = getParentDirectory(entryPath)
 
             document.allElements.forEach {
@@ -132,5 +167,9 @@ class EpubReader(private val reader: ArchiveReader) : Closeable by reader {
         } else {
             ""
         }
+    }
+
+    private companion object {
+        const val COVER_PAGES_TO_READ = 3
     }
 }

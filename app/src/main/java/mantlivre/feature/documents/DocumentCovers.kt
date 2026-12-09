@@ -44,7 +44,7 @@ class DocumentCovers(
             }
             is Format.Epub -> format.file.epubReader(context).use { reader ->
                 val cover = EpubBook(reader).openCover()
-                    ?: reader.getImagesFromPages().firstOrNull()?.let { reader.getInputStream(it) }
+                    ?: reader.getCoverImage()?.let { reader.getInputStream(it) }
                 cover?.use { it.readBytes() }
             }
             is Format.Archive -> format.file.archiveReader(context).use { reader ->

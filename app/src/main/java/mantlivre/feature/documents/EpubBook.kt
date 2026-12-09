@@ -39,15 +39,26 @@ class EpubBook(private val epub: EpubReader) {
         return epub.getInputStream(resolve(href))
     }
 
-    /** What [EpubClassifier] needs to pick the reader: the declared layout and what each page in reading order holds. */
+    /**
+     * What [EpubClassifier] needs to pick the reader: the declared layout and what the pages hold, in reading order.
+     * Pages stop being read once their text alone makes the book a book, as a web novel of thousands of chapters
+     * would otherwise be parsed whole before opening.
+     */
     fun signals(): EpubSignals {
+        val fixedLayout = EpubSignals.isFixedLayout(packageDocument)
         val pagesById = manifest
             .filter { it.attr("media-type") == "application/xhtml+xml" }
             .associateBy { it.attr("id") }
-        val pages = packageDocument.select("spine > itemref")
+        val pagePaths = packageDocument.select("spine > itemref")
             .mapNotNull { pagesById[it.attr("idref")]?.attr("href") }
-            .mapNotNull { href -> epub.getInputStream(resolve(href))?.use(EpubPage::of) }
-        return EpubSignals(fixedLayout = EpubSignals.isFixedLayout(packageDocument), pages = pages)
+            .map(::resolve)
+        // One pass over the archive: looking each page up from the start made long books take minutes to open
+        val pagesByPath = epub.readEntries(
+            entryNames = pagePaths.toSet(),
+            isDone = { read -> !fixedLayout && read.values.sumOf { it.textLength } >= EpubClassifier.BOOK_TEXT_LENGTH },
+        ) { _, stream -> EpubPage.of(stream) }
+        val pages = pagePaths.mapNotNull { pagesByPath[it] }
+        return EpubSignals(fixedLayout = fixedLayout, pages = pages)
     }
 
     /** Resolves an href of the package document, which is relative to it, to a path in the archive. */
