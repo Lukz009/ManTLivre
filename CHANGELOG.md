@@ -10,6 +10,32 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Fixed` - for any bug fixes.
 - `Other` - for technical stuff.
 
+## [ManTLivre — não lançado]
+Mudanças do fork ManTLivre sobre o Mihon v0.21.3. A seção "Unreleased" abaixo continua sendo a do Mihon.
+
+### Added
+- Nome, ícone e identificador próprios: o ManTLivre instala ao lado do Mihon
+- Leitura de PDF na fonte Local, com a capa tirada da primeira página
+- Botão "Abrir arquivo" na Biblioteca e "Abrir com → ManTLivre" para PDF, EPUB e quadrinhos
+- Volumes de uma mesma série abertos de fora entram numa só obra, pelo nome do arquivo ou pela série gravada dentro dele
+- Status de leitura e favorito em cada obra, com filtros na Biblioteca e cópia no backup
+- Pastas de documentos: PDFs, EPUBs e quadrinhos das pastas escolhidas entram sozinhos na categoria "Documentos"
+- Leitor de livros EPUB, com sumário, temas, tamanho do texto, modo paginado ou rolagem e posição salva
+- Destaques, notas e marcadores nos livros, com uma central de anotações, busca e exportação em Markdown e TXT
+- Notas por página no leitor de mangá
+- Capítulos marcados com estrela
+- Filtro de origem no Histórico
+- Juntar obras locais (menu da seleção ou barra de baixo), com desfazer da última junção
+- Loja de extensões da Keiyoushi adicionada na primeira abertura
+
+### Fixed
+- Livros EPUB muito longos (milhares de capítulos) ficavam carregando para sempre ao abrir
+- Extensões antigas (biblioteca 1.4) voltaram a carregar
+
+### Other
+- Removidos os arquivos de lançamento, site, doação e Firebase do Mihon; "Sobre" e o verificador de atualizações
+  apontam para o repositório do ManTLivre
+
 ## [Unreleased]
 ### Added
 - Add experimental high quality reader renderer (Settings → Advanced → Use high quality renderer) with better image scaling, page transition animations, dual page view and display cutout handling ([@wwww-wwww](https://github.com/wwww-wwww)) ([#3388](https://github.com/mihonapp/mihon/pull/3388))
